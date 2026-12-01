@@ -269,7 +269,7 @@ static VOID _dash_layout (
 	// data used
 	top = dash.rc_network.bottom + _dash_scale (DASH_GAP);
 
-	SetRect (&dash.rc_usage, margin, top, rc.right - margin, top + _dash_scale (64));
+	SetRect (&dash.rc_usage, margin, top, rc.right - margin, top + _dash_scale (82));
 
 	// allowed apps: heading with its buttons, then the list down to the footer
 	top = dash.rc_usage.bottom + _dash_scale (20);
@@ -394,10 +394,12 @@ static VOID _dash_paintusage (
 	WCHAR sent[64];
 	WCHAR speed[64];
 	WCHAR caption_buffer[128];
+	WCHAR total_buffer[128];
 	WCHAR buffer[256];
 	USAGE_INFO usage;
 	PR_STRING interval;
 	LPCWSTR caption;
+	LPCWSTR total;
 	RECT rc;
 	LONG size;
 
@@ -421,6 +423,7 @@ static VOID _dash_paintusage (
 	if (!usage.seconds && !usage.received && !usage.sent)
 	{
 		caption = L"Data used";
+		total = L"Nothing yet";
 
 		_r_str_copy (buffer, RTL_NUMBER_OF (buffer), L"Counting starts when filtering does.");
 	}
@@ -444,11 +447,16 @@ static VOID _dash_paintusage (
 		if (interval)
 			_r_obj_dereference (interval);
 
+		// the total is what people ask about first, so it gets the big line
+		_r_format_bytesize64 (total_buffer, RTL_NUMBER_OF (total_buffer), usage.received + usage.sent);
+
+		total = total_buffer;
+
 		if (usage.is_running && (usage.speed_received || usage.speed_sent))
 		{
 			_r_format_bytesize64 (speed, RTL_NUMBER_OF (speed), usage.speed_received + usage.speed_sent);
 
-			_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s down, %s up, %s/s", received, sent, speed);
+			_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s down, %s up, %s/s now", received, sent, speed);
 		}
 		else
 		{
@@ -456,27 +464,33 @@ static VOID _dash_paintusage (
 		}
 	}
 
+	// what it covers, then the total, then how it splits
 	SetRect (
 		&rc,
 		rc.right + _dash_scale (12),
-		dash.rc_usage.top + _dash_scale (12),
+		dash.rc_usage.top + _dash_scale (10),
 		dash.rc_usage.right - margin,
-		dash.rc_usage.top + _dash_scale (30)
+		dash.rc_usage.top + _dash_scale (26)
 	);
 
 	_app_ui_drawtext (hdc, dash.fonts.caption, dash.theme.text_secondary, caption, &rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
 	rc.top = rc.bottom;
-	rc.bottom = rc.top + _dash_scale (22);
+	rc.bottom = rc.top + _dash_scale (24);
 
 	_app_ui_drawtext (
 		hdc,
-		dash.fonts.strong,
+		dash.fonts.title,
 		(usage.received || usage.sent) ? dash.theme.text : dash.theme.text_secondary,
-		buffer,
+		total,
 		&rc,
 		DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS
 	);
+
+	rc.top = rc.bottom + _dash_scale (2);
+	rc.bottom = rc.top + _dash_scale (18);
+
+	_app_ui_drawtext (hdc, dash.fonts.caption, dash.theme.text_secondary, buffer, &rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 }
 
 static VOID _dash_paint (

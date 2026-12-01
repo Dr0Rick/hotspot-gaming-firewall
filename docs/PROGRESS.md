@@ -15,7 +15,7 @@ Updated 2026-12-01.
 | 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard, usage card and the advanced window done and tested; settings page todo |
 | 7 | Tray menu and background operation | todo |
 | 8 | Tests: filtering over IPv4/IPv6, recovery, sleep/resume, multi-adapter; benchmarks | todo |
-| 9 | Packaging: portable build, installer, uninstall cleanup, BUILD, TESTING | todo |
+| 9 | Packaging: portable build, installer, uninstall cleanup, BUILD, TESTING | installer done and installed on the owner PC; portable build todo |
 
 ## Done
 
@@ -154,6 +154,28 @@ three with a fixed gap.
 - About dialog text and donation links still describe upstream; reword to credit it explicitly.
 - `bin/i18n` and `bin/simplewall.lng` are upstream translations and are no longer loaded.
 
+## Installer
+
+`installer\hotspotfw.iss` builds a normal Windows installer with Inno Setup 6:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\hotspotfw.iss
+```
+
+The result is `dist\hotspotfw-<version>-setup.exe`, about 2.5 MB. It installs for all users into
+Program Files, which needs administrator rights, and offers a desktop shortcut. Only the
+executable ships: the internal rules are a resource inside it and settings go to
+`%APPDATA%\Dr0Rick\Hotspot Gaming Firewall`. Uninstalling closes the program first; the filters
+are in a dynamic session, so they go with the process and nothing is left behind.
+
+Silent install, the way it was tested here:
+
+```powershell
+dist\hotspotfw-0.1.0-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon
+```
+
+The program is single instance: starting a second copy hands over to the one already running
+and exits, so close it before testing another build.
 ## Measurements
 
 | Date | Build | Private | Working set | Idle CPU | Notes |
