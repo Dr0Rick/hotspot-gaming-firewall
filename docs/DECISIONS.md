@@ -106,6 +106,26 @@ writing it as text would let a name with line breaks add settings to the ini.
 Requests that arrive while filters are being applied are not dropped: `netprofile.c` marks them
 pending and the filters thread posts a re-evaluation when it finishes.
 
+## D13. New dashboard beside the old window, not instead of it (2026-12-01)
+
+The dashboard (`dashboard.c`, drawing helpers in `ui.c`) is a second top-level dialog and the
+only window users normally see. simplewall's window stays as the hidden main window: it owns the
+tray icon, the message handlers and the application list code, and opens only through
+"Advanced". Decided with the owner; replacing it outright would mean rewriting `main.c`,
+`messages.c` and `controls.c` at once.
+
+- The main window refuses to be shown unless Advanced asked for it: `WM_WINDOWPOSCHANGING`
+  clears `SWP_SHOWWINDOW` and opens the dashboard instead. That covers start-up, the tray icon
+  and a second instance without touching each caller.
+- The dashboard's mode buttons and hotspot switch reuse the tray command ids and forward them
+  to the main window, so there is one implementation of each action.
+- routine's message loop only called `IsDialogMessage` for the main window; it now tries the
+  active dialog first so Tab, Enter and Esc work in the dashboard.
+- Drawn with GDI. Small shapes are rendered four times larger and scaled down for smooth
+  edges; no GDI+ or Direct2D, to keep the footprint (16.7 MB private with the window open).
+- Colours are a fixed light and dark set with a fixed accent pair so contrast is known; high
+  contrast mode uses system colours.
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges

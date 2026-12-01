@@ -51,6 +51,12 @@
     <ClCompile Include="src\search.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\dashboard.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ui.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\netprofile.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -126,6 +132,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\search.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\dashboard.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ui.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\netprofile.h">

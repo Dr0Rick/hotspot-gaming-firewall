@@ -13714,8 +13714,15 @@ ULONG CALLBACK _r_wnd_message_callback (
 				is_processed = TRUE;
 		}
 
-		if (IsDialogMessageW (hwnd, &msg))
+		// keyboard navigation for a second top-level dialog
+		if (hactive_wnd != hwnd && _r_wnd_isdialog (hactive_wnd) && IsDialogMessageW (hactive_wnd, &msg))
+		{
 			is_processed = TRUE;
+		}
+		else if (IsDialogMessageW (hwnd, &msg))
+		{
+			is_processed = TRUE;
+		}
 
 		if (!is_processed)
 		{

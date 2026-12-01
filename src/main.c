@@ -2230,12 +2230,36 @@ INT_PTR CALLBACK DlgProc (
 
 			_app_netprofile_apply (hwnd);
 
+			_app_dashboard_update ();
+
+			break;
+		}
+
+		case WM_WINDOWPOSCHANGING:
+		{
+			LPWINDOWPOS pos = (LPWINDOWPOS)lparam;
+
+			// this window opens only through "advanced", anything else that
+			// tries to show it gets the dashboard
+			if (pos->flags & SWP_HIDEWINDOW)
+			{
+				config.is_advanced = FALSE;
+			}
+			else if ((pos->flags & SWP_SHOWWINDOW) && !config.is_advanced)
+			{
+				pos->flags &= ~SWP_SHOWWINDOW;
+
+				PostMessageW (hwnd, WM_COMMAND, MAKEWPARAM (IDM_TRAY_SHOW, 0), 0);
+			}
+
 			break;
 		}
 
 		case WM_DESTROY:
 		{
 			HANDLE hengine;
+
+			_app_dashboard_destroy ();
 
 			_app_loginit (FALSE);
 
@@ -2934,7 +2958,16 @@ INT_PTR CALLBACK DlgProc (
 
 				case IDM_TRAY_SHOW:
 				{
-					_r_wnd_toggle (hwnd, FALSE);
+					_app_dashboard_show ();
+					break;
+				}
+
+				case IDM_TRAY_ADVANCED:
+				{
+					config.is_advanced = TRUE;
+
+					_r_wnd_toggle (hwnd, TRUE);
+
 					break;
 				}
 
@@ -3459,6 +3492,8 @@ INT_PTR CALLBACK DlgProc (
 					}
 
 					_r_obj_dereference (networks);
+
+					_app_dashboard_update ();
 
 					break;
 				}

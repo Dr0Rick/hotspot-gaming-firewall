@@ -10,6 +10,7 @@ Run them from an elevated PowerShell after building:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\failopen.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\modes.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\allowlist.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\dashboard.ps1
 ```
 
 Each one copies the exe to a temporary folder and runs it in portable mode, so your own
@@ -26,14 +27,24 @@ Internet access is interrupted while filtering is on: about 15 seconds for `fail
 | `modes.ps1` | automatic, gaming and normal mode switch filtering as expected; marking the connected Wi-Fi network as a hotspot turns filtering on in automatic mode and unmarking turns it off; the network name is stored hex-encoded |
 | `allowlist.ps1` | with filtering on for a minute, an allowed program keeps connecting over IPv4 and IPv6 while one outside the allowlist cannot |
 
+| `dashboard.ps1` | the dashboard is the only window at start; allowed apps are listed; Remove takes one off the list; Advanced opens the old window. Filtering stays off, so nothing is interrupted |
+
+`screenshot.ps1` is not a test: it saves pictures of the dashboard (light and dark, filtering
+off and on, empty list) to `%TEMP%\hotspotfw-shots` so a change can be looked at. The pictures
+contain the name of your Wi-Fi network.
+
 `modes.ps1` skips the hotspot part when no Wi-Fi network is connected. The IPv6 checks are
 skipped when the network has no IPv6.
 
 ## Manual checks
 
 - Hover the tray icon: the tooltip shows the connected Wi-Fi network name.
-- Right-click the tray icon, tick `"<network>" is a hotspot`, leave the mode on automatic, then
-  disconnect and reconnect Wi-Fi: filtering should go off and come back.
+- Turn the Hotspot switch on, leave the mode on Automatic, then disconnect and reconnect Wi-Fi:
+  filtering should go off and come back.
+- Add app: pick a program, check it appears in the list, and that it can connect while
+  filtering is on.
+- Use the window with the keyboard only: Tab through every control, Space or Enter to press,
+  Esc to close.
 - `hotspotfw.exe -uninstall` while filtering is on asks for confirmation, then removes the
   filters.
 

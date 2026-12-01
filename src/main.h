@@ -244,6 +244,7 @@ typedef struct _STATIC_DATA
 	BOOLEAN is_notifytimeout;
 	BOOLEAN is_notifymouse;
 	BOOLEAN is_neteventset;
+	BOOLEAN is_advanced;
 } STATIC_DATA, *PSTATIC_DATA;
 
 typedef struct _PROFILE_DATA

@@ -95,6 +95,8 @@ VOID _app_netprofile_setmode (
 	_r_config_setlong (L"Mode", mode);
 
 	_app_netprofile_apply (hwnd);
+
+	_app_dashboard_update ();
 }
 
 BOOLEAN _app_netprofile_ishotspot (
@@ -204,4 +206,6 @@ VOID _app_netprofile_onapplied (
 
 	if (_InterlockedExchange (&is_pending, 0))
 		PostMessageW (hwnd, WM_NETWORKCHANGED, 0, 0);
+
+	_app_dashboard_update ();
 }

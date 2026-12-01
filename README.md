@@ -13,14 +13,17 @@ engine, the application model and most of the code are his work. See [Credits](#
 
 ## Status
 
-Early development. The core works in a basic form: mark a Wi-Fi network as a hotspot from the
-tray menu and, in automatic mode, filtering switches on while that network is connected and off
-otherwise. The window is still simplewall's; you tick the programs you want to allow in its
-application list. Presets, data usage, the new interface and the installer are not there yet.
+Early development, but the core works: mark a Wi-Fi network as a hotspot and, in automatic
+mode, filtering switches on while that network is connected and off otherwise. Game presets,
+data usage figures and the installer are not there yet.
 
 Done:
 
-- Three modes in the tray menu: automatic, gaming (always filter), normal (never filter).
+- A new main window: whether filtering is on and why, the mode, the connected Wi-Fi network with
+  a hotspot switch, and the list of allowed apps with Add and Remove. Light, dark and
+  high-contrast, scales with the display. simplewall's detailed window is still there behind
+  Advanced.
+- Three modes: Automatic, Always on, Off. Also in the tray menu.
 - A list of Wi-Fi networks registered as hotspots; automatic mode follows it. Covered by
   `tests/modes.ps1`. Switching on a real Wi-Fi connect or disconnect has not been exercised yet.
 - Allowed programs keep working over IPv4 and IPv6 while everything else is blocked
@@ -46,7 +49,7 @@ Planned, roughly in this order:
 3. Application picker: installed apps, running processes, presets for Steam, EA App,
    Apex Legends and Easy Anti-Cheat
 4. Data usage: speed, session/day/month totals, per-app usage, monthly allowance and warning
-5. New dashboard, dark and light theme
+5. Settings page, own icon
 6. Portable build and installer
 
 Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
@@ -85,10 +88,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 The first run restores one NuGet package (C++/WinRT). Output is `bin\64\hotspotfw.exe`.
 You can also open `simplewall.sln` in Visual Studio and build Release | x64.
 
-## Running
+## Using it
 
-The app needs administrator rights because changing WFP filters requires them. It asks for
-elevation when started.
+1. Start `hotspotfw.exe` and accept the administrator prompt. It needs those rights because
+   changing WFP filters requires them.
+2. Under **Allowed apps**, add the programs that should stay online. For a game that usually
+   means the game itself, its launcher (to log in) and its anti-cheat.
+3. Connect to your phone's hotspot and turn the **Hotspot** switch on for that network.
+4. Leave the mode on **Automatic**. From now on filtering starts when you join that network and
+   stops when you leave it. **Always on** filters on every network, **Off** never filters.
+
+While filtering is on, everything except the allowed apps is blocked from the internet. A few
+Windows services the connection itself depends on stay allowed (DNS lookups, DHCP, time sync,
+the connectivity check), and so does traffic to devices on the local network.
+
+Closing the window keeps the app running in the tray.
 
 If you ever need to get rid of its filters by hand:
 
@@ -110,7 +124,7 @@ nothing is blocked until it is running again.
 - Temporary filters only; no persistent or boot-time filters.
 - Removed: updater, Windows Firewall toggle, Windows Update fix, extra privileges, ACL
   lock-down of WFP objects, WFP engine option changes, the `-install` command line.
-- Added: Wi-Fi network detection, modes, registered hotspots, test scripts.
+- Added: Wi-Fi network detection, modes, registered hotspots, a new main window, test scripts.
 - Renamed, with its own GUIDs and settings folder.
 
 If you want a general-purpose firewall, use simplewall itself. This fork is being narrowed to

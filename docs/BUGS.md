@@ -58,5 +58,8 @@ but wider than the hotspot profile should be. Resolve in milestone 1.
 - Do not probe connectivity with `www.microsoft.com`: it times out now and then on one address
   family with no firewall involved, which looked like an IPv6 bug for a while. Its connect-test
   host has no valid HTTPS certificate either. The tests use `www.cloudflare.com`.
+- Keep source files ASCII. The compiler code page here is 932, so a raw character such as an
+  ellipsis or an icon-font code point fails with C4819 and "newline in constant". Write
+  `…` style escapes instead.
 - The app writes its own errors to `hotspotfw_debug.log` next to the ini; the test scripts print
   it. Read it first when a filter change silently does nothing.

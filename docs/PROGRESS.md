@@ -12,7 +12,7 @@ Updated 2026-12-01.
 | 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | modes and hotspot list done and tested; custom profiles next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | todo |
 | 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | todo |
-| 6 | Interface: dashboard, application list, usage, settings, dark/light | todo |
+| 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard done and tested; usage and settings pages todo |
 | 7 | Tray menu and background operation | todo |
 | 8 | Tests: filtering over IPv4/IPv6, recovery, sleep/resume, multi-adapter; benchmarks | todo |
 | 9 | Packaging: portable build, installer, uninstall cleanup, BUILD, TESTING | todo |
@@ -39,9 +39,20 @@ Updated 2026-12-01.
 - Milestone 3, first part (976 KB): `netprofile.c` with automatic / gaming / normal modes and a
   hotspot list, tray menu items for both, ACL lock-down and engine option changes removed.
 
+- Milestone 6, first part (997 KB): `dashboard.c` and `ui.c`. Status card, mode segments,
+  Wi-Fi card with hotspot switch, allowed apps list with Add and Remove, Advanced, Restore
+  network access; light, dark and high-contrast colours; per-monitor DPI. The old window opens
+  only through Advanced.
+
 ## Verified at runtime
 
-2026-12-01, elevated, Windows 11 26200, Wi-Fi network with IPv4 and IPv6. All three scripts pass.
+2026-12-01, elevated, Windows 11 26200, Wi-Fi network with IPv4 and IPv6. All four scripts pass
+against the build with the dashboard.
+
+- `tests/dashboard.ps1`: only the dashboard is visible at start; allowed apps are listed; Remove
+  takes one off; Advanced opens the old window.
+- Dashboard looked at in light and dark, filtering on and off, and with an empty list
+  (`tests/screenshot.ps1`), at 125 percent scaling.
 
 - `tests/failopen.ps1`: filters installed (338 objects under our provider); a program outside
   the allowlist is blocked; after `Stop-Process -Force` no provider objects are left and
@@ -57,6 +68,10 @@ Updated 2026-12-01.
 1. A real Wi-Fi change: connect to and leave a registered network, sleep and resume.
 2. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
 3. Idle CPU over 60 s, and memory when minimized to the tray.
+4. Dashboard: Add app through the file dialog, keyboard-only use, moving between monitors with
+   different scaling, 100 and 200 percent, high contrast.
+5. Game presets on a PC that has Steam or EA App, Apex Legends and Easy Anti-Cheat installed
+   (none of them is on the development machine).
 
 ## Left over from milestone 1
 
@@ -82,3 +97,4 @@ Updated 2026-12-01.
 |---|---|---|---|---|---|
 | 2026-12-01 | original simplewall d6fa5dfa | 17.6 MB | 52.3 MB | not measured | window open, filters off |
 | 2026-12-01 | hotspotfw ea94a27c | 16.6 MB | 44.5 MB | not measured | window open, filters on, a few seconds after start |
+| 2026-12-01 | hotspotfw with dashboard | 16.7 MB | 44.9 MB | not measured | dashboard open, filters on |
