@@ -14,4 +14,4 @@ PR_LIST _app_netwatch_getnetworks ();
 VOID _app_netwatch_refresh ();
 
 _Ret_maybenull_
-LPCWSTR _app_netwatch_getname ();
+PR_STRING _app_netwatch_getname ();

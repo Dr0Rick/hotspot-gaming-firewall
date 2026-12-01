@@ -2240,8 +2240,6 @@ INT_PTR CALLBACK DlgProc (
 		{
 			HANDLE hengine;
 
-			_app_netwatch_destroy ();
-
 			_app_loginit (FALSE);
 
 			if (_r_queuedlock_islocked (&lock_apply))
@@ -2249,6 +2247,8 @@ INT_PTR CALLBACK DlgProc (
 				_r_workqueue_waitforfinish (&wfp_queue);
 				_r_workqueue_destroy (&wfp_queue);
 			}
+
+			_app_netwatch_destroy ();
 
 			_r_tray_destroy (hwnd, &GUID_TrayIcon);
 

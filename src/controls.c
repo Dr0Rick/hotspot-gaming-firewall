@@ -661,7 +661,7 @@ VOID _app_settrayicon (
 	_In_ ENUM_INSTALL_TYPE install_type
 )
 {
-	LPCWSTR network_name;
+	PR_STRING network_name;
 	HICON current_handle;
 	HICON new_handle;
 	LONG dpi_value;
@@ -683,7 +683,9 @@ VOID _app_settrayicon (
 
 	if (network_name)
 	{
-		_r_tray_setinfoformat (hwnd, &GUID_TrayIcon, new_handle, L"%s\r\nWi-Fi: %s", _r_app_getname (), network_name);
+		_r_tray_setinfoformat (hwnd, &GUID_TrayIcon, new_handle, L"%s\r\nWi-Fi: %s", _r_app_getname (), network_name->buffer);
+
+		_r_obj_dereference (network_name);
 	}
 	else
 	{

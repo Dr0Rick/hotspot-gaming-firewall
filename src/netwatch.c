@@ -4,7 +4,9 @@
 #include "global.h"
 
 static HANDLE hwlan = NULL;
-static PR_STRING network_name = NULL; // ui thread only
+
+static R_QUEUED_LOCK lock_name = PR_QUEUED_LOCK_INIT;
+static PR_STRING network_name = NULL;
 
 static VOID WINAPI _app_netwatch_callback (
 	_In_ PWLAN_NOTIFICATION_DATA data,
@@ -64,7 +66,9 @@ VOID _app_netwatch_destroy ()
 	if (handle)
 		WlanCloseHandle (handle, NULL);
 
+	_r_queuedlock_acquireexclusive (&lock_name);
 	_r_obj_clearreference (&network_name);
+	_r_queuedlock_releaseexclusive (&lock_name);
 }
 
 PR_LIST _app_netwatch_getnetworks ()
@@ -135,6 +139,7 @@ PR_LIST _app_netwatch_getnetworks ()
 VOID _app_netwatch_refresh ()
 {
 	R_STRINGBUILDER sb;
+	PR_STRING new_name = NULL;
 	PR_STRING string;
 	PR_LIST list;
 	ULONG_PTR count;
@@ -142,11 +147,7 @@ VOID _app_netwatch_refresh ()
 	list = _app_netwatch_getnetworks ();
 	count = _r_obj_getlistsize (list);
 
-	if (!count)
-	{
-		_r_obj_clearreference (&network_name);
-	}
-	else
+	if (count)
 	{
 		_r_obj_initializestringbuilder (&sb, 64);
 
@@ -160,14 +161,25 @@ VOID _app_netwatch_refresh ()
 			_r_obj_appendstringbuilder2 (&sb, &string->sr);
 		}
 
-		_r_obj_movereference (&network_name, _r_obj_finalstringbuilder (&sb));
+		new_name = _r_obj_finalstringbuilder (&sb);
 	}
+
+	_r_queuedlock_acquireexclusive (&lock_name);
+	_r_obj_movereference (&network_name, new_name);
+	_r_queuedlock_releaseexclusive (&lock_name);
 
 	_r_obj_dereference (list);
 }
 
+// the tray icon is also updated from the filters thread, so hand out a reference
 _Ret_maybenull_
-LPCWSTR _app_netwatch_getname ()
+PR_STRING _app_netwatch_getname ()
 {
-	return network_name ? network_name->buffer : NULL;
+	PR_STRING string;
+
+	_r_queuedlock_acquireshared (&lock_name);
+	string = _r_obj_referencesafe (network_name);
+	_r_queuedlock_releaseshared (&lock_name);
+
+	return string;
 }
