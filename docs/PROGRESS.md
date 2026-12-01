@@ -7,7 +7,7 @@ Updated 2026-12-01.
 | # | Milestone | Status |
 |---|---|---|
 | 0 | Find a buildable base, build and run the original | done 2026-12-01 |
-| 1 | Safety baseline: own identity and GUIDs, dynamic session, remove system-security features, recovery command | code done, runtime check pending |
+| 1 | Safety baseline: own identity and GUIDs, dynamic session, remove system-security features, recovery command | done 2026-12-01, fail-open verified |
 | 2 | Network detection: SSID, interface notifications, resume | code done, runtime check pending |
 | 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | todo |
@@ -36,12 +36,19 @@ Updated 2026-12-01.
   WLAN notifications and shows it in the tray tooltip; re-read on resume. Nothing acts on it yet.
 - `tests/failopen.ps1` and `TESTING.md`.
 
+## Verified at runtime
+
+2026-12-01, `tests/failopen.ps1`, elevated, Windows 11 26200, network with IPv4 and IPv6:
+
+- filters installed (338 objects under our provider)
+- `curl.exe` (not on the allowlist) blocked over IPv4 and IPv6
+- after `Stop-Process -Force`: no provider objects left, IPv4 reachable again
+
 ## Pending verification (needs an elevated run)
 
-1. `tests/failopen.ps1`: block while on, nothing left after the process is killed.
-2. An allowed program can still connect while filtering is on.
-3. Tray tooltip follows Wi-Fi connect and disconnect.
-4. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
+1. An allowed program can still connect while filtering is on.
+2. Tray tooltip follows Wi-Fi connect and disconnect.
+3. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
 
 ## Left over from milestone 1
 
@@ -56,3 +63,4 @@ Updated 2026-12-01.
 | Date | Build | Private | Working set | Idle CPU | Notes |
 |---|---|---|---|---|---|
 | 2026-12-01 | original simplewall d6fa5dfa | 17.6 MB | 52.3 MB | not measured | window open, filters off |
+| 2026-12-01 | hotspotfw ea94a27c | 16.6 MB | 44.5 MB | not measured | window open, filters on, a few seconds after start |

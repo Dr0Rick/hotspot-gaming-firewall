@@ -22,7 +22,7 @@ Done:
 - Builds from this repository alone (simplewall's `routine` library is included in `routine/`).
 - Filters are temporary. They live in a dynamic WFP session, so they are removed when the app
   exits, crashes or the PC restarts. Nothing is persistent and nothing is installed at boot.
-  This is built but has not been through a full runtime test yet.
+  Checked by `tests/failopen.ps1`: blocked while on, nothing left after the process is killed.
 - The app no longer touches other security settings: the prompt that could turn Windows
   Firewall off, the Windows Update service "fix", and the extra process privileges are removed.
 - No network requests of its own. The self-updater is gone and the binary no longer links

@@ -20,7 +20,7 @@ function Note([string]$name, [bool]$ok, [string]$detail = '') {
 }
 
 function Test-Web([string]$family) {
-	& curl.exe $family --silent --output NUL --max-time 6 https://www.msftconnecttest.com/connecttest.txt
+	& curl.exe $family --silent --output NUL --max-time 6 https://www.microsoft.com/
 	return ($LASTEXITCODE -eq 0)
 }
 
@@ -38,7 +38,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 Copy-Item $Exe $work
 
 # an ini next to the exe keeps all settings inside the test folder
-Set-Content (Join-Path $work 'hotspotfw.ini') "[hotspotfw]`r`nIsStartMinimized=false" -Encoding Unicode
+Set-Content (Join-Path $work 'hotspotfw.ini') "[hotspotfw]`r`nIsStartMinimized=false`r`nIsNotificationsEnabled=false" -Encoding Unicode
 
 $hadV4 = Test-Web '-4'
 $hadV6 = Test-Web '-6'
