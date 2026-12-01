@@ -12,7 +12,7 @@ Updated 2026-12-01.
 | 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | modes and hotspot list done and tested; custom profiles next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | Apex preset done and tested; the rest todo |
 | 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | session totals and speed built, not run yet; per-app todo |
-| 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard done and tested; usage and settings pages todo |
+| 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard, usage card and the advanced window done and tested; settings page todo |
 | 7 | Tray menu and background operation | todo |
 | 8 | Tests: filtering over IPv4/IPv6, recovery, sleep/resume, multi-adapter; benchmarks | todo |
 | 9 | Packaging: portable build, installer, uninstall cleanup, BUILD, TESTING | todo |
@@ -101,6 +101,11 @@ checks are skipped). This one has Apex Legends installed through the EA app. Bui
   filtering ends, with the figures still on screen. Pictures in `%TEMP%\hotspotfw-shots`.
 - The preset now puts ten entries on the list (the four EA helpers and the EA anti-cheat
   service included) and still adds nothing else from those folders.
+
+2026-12-01, same PC, after the advanced window rework (`DECISIONS.md` D17), build 1,018,368
+bytes: `failopen`, `modes`, `allowlist`, `preset` and `dashboard` all pass, so dropping the
+three rule tabs and the Blocklist menu broke nothing the tests cover. The window was looked at
+in dark and light with `tests/advanced.ps1`.
 
 Three things were wrong in the first build of the Data used card and are fixed: an em dash
 written as a literal character came out as mojibake (source files stay ASCII with `\uXXXX`

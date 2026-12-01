@@ -20,9 +20,11 @@ figures and the installer are not there yet.
 Done:
 
 - A new main window: whether filtering is on and why, the mode, the connected Wi-Fi network with
-  a hotspot switch, and the list of allowed apps with Add and Remove. Light, dark and
-  high-contrast, scales with the display. simplewall's detailed window is still there behind
-  Advanced.
+  a hotspot switch, how much data has gone over the adapter while filtering, and the list of
+  allowed apps with Add and Remove. Light, dark and high-contrast, scales with the display.
+- The detailed window behind Advanced was trimmed to what this fork uses: no blocklist or rule
+  tabs, a labelled toolbar, and a list that follows the window theme instead of upstream's
+  colour coding.
 - Three modes: Automatic, Always on, Off. Also in the tray menu.
 - A list of Wi-Fi networks registered as hotspots; automatic mode follows it. Covered by
   `tests/modes.ps1`. Switching on a real Wi-Fi connect or disconnect has not been exercised yet.

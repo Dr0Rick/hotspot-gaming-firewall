@@ -1698,32 +1698,8 @@ VOID _app_addwindowtabs (
 		_r_tab_additem (hwnd, IDC_TAB, INT_MAX, L"", I_DEFAULT, (LPARAM)context);
 	}
 
-	if (!_r_config_getboolean (L"IsInternalRulesDisabled", FALSE))
-	{
-		// rules blocklist tab
-		context = _r_mem_allocate (sizeof (ITEM_TAB_CONTEXT));
-
-		context->listview_id = IDC_RULES_BLOCKLIST;
-		context->locale_id = IDS_TRAY_BLOCKLIST_RULES;
-
-		_r_tab_additem (hwnd, IDC_TAB, INT_MAX, L"", I_DEFAULT, (LPARAM)context);
-
-		// rules system tab
-		context = _r_mem_allocate (sizeof (ITEM_TAB_CONTEXT));
-
-		context->listview_id = IDC_RULES_SYSTEM;
-		context->locale_id = IDS_TRAY_SYSTEM_RULES;
-
-		_r_tab_additem (hwnd, IDC_TAB, INT_MAX, L"", I_DEFAULT, (LPARAM)context);
-	}
-
-	// rules user tab
-	context = _r_mem_allocate (sizeof (ITEM_TAB_CONTEXT));
-
-	context->listview_id = IDC_RULES_CUSTOM;
-	context->locale_id = IDS_TRAY_USER_RULES;
-
-	_r_tab_additem (hwnd, IDC_TAB, INT_MAX, L"", I_DEFAULT, (LPARAM)context);
+	// the blocklist, system and user rule tabs belong to upstream's rule model, which this
+	// fork does not use: the allowlist is the whole policy
 
 	// network tab
 	context = _r_mem_allocate (sizeof (ITEM_TAB_CONTEXT));
@@ -1925,13 +1901,15 @@ VOID _app_initialize (
 	colors_table = _r_obj_createhashtable (sizeof (ITEM_COLOR), 8, NULL);
 
 	// initialize colors
+	// upstream paints most rows in loud colours; only the one that means "this file is gone"
+	// is on by default here, so the list reads like the rest of the program
 	config.color_invalid = _app_addcolor (IDS_HIGHLIGHT_INVALID, L"IsHighlightInvalid", TRUE, L"ColorInvalid", LV_COLOR_INVALID);
-	config.color_special = _app_addcolor (IDS_HIGHLIGHT_SPECIAL, L"IsHighlightSpecial", TRUE, L"ColorSpecial", LV_COLOR_SPECIAL);
-	config.color_signed = _app_addcolor (IDS_HIGHLIGHT_SIGNED, L"IsHighlightSigned", TRUE, L"ColorSigned", LV_COLOR_SIGNED);
-	config.color_pico = _app_addcolor (IDS_HIGHLIGHT_PICO, L"IsHighlightPico", TRUE, L"ColorPico", LV_COLOR_PICO);
-	config.color_system = _app_addcolor (IDS_HIGHLIGHT_SYSTEM, L"IsHighlightSystem", TRUE, L"ColorSystem", LV_COLOR_SYSTEM);
-	config.color_network = _app_addcolor (IDS_HIGHLIGHT_CONNECTION, L"IsHighlightConnection", TRUE, L"ColorConnection", LV_COLOR_CONNECTION);
-	config.color_nonremovable = _app_addcolor (IDS_DISABLEREMOVAL, L"IsHighlightUndelete", TRUE, L"ColorUndelete", LV_COLOR_UNDELETE);
+	config.color_special = _app_addcolor (IDS_HIGHLIGHT_SPECIAL, L"IsHighlightSpecial", FALSE, L"ColorSpecial", LV_COLOR_SPECIAL);
+	config.color_signed = _app_addcolor (IDS_HIGHLIGHT_SIGNED, L"IsHighlightSigned", FALSE, L"ColorSigned", LV_COLOR_SIGNED);
+	config.color_pico = _app_addcolor (IDS_HIGHLIGHT_PICO, L"IsHighlightPico", FALSE, L"ColorPico", LV_COLOR_PICO);
+	config.color_system = _app_addcolor (IDS_HIGHLIGHT_SYSTEM, L"IsHighlightSystem", FALSE, L"ColorSystem", LV_COLOR_SYSTEM);
+	config.color_network = _app_addcolor (IDS_HIGHLIGHT_CONNECTION, L"IsHighlightConnection", FALSE, L"ColorConnection", LV_COLOR_CONNECTION);
+	config.color_nonremovable = _app_addcolor (IDS_DISABLEREMOVAL, L"IsHighlightUndelete", FALSE, L"ColorUndelete", LV_COLOR_UNDELETE);
 
 	_app_generate_credentials ();
 

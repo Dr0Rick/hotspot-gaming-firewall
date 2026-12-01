@@ -731,14 +731,14 @@ COLORREF _app_getappcolor (
 		}
 	}
 
-	if (_r_config_getboolean_ex (L"IsHighlightConnection", TRUE, L"colors") && is_validconnection)
+	if (_r_config_getboolean_ex (L"IsHighlightConnection", FALSE, L"colors") && is_validconnection)
 	{
 		color_hash = config.color_network;
 
 		goto CleanupExit;
 	}
 
-	if (_r_config_getboolean_ex (L"IsHighlightSigned", TRUE, L"colors") && _app_isappsigned (app_hash))
+	if (_r_config_getboolean_ex (L"IsHighlightSigned", FALSE, L"colors") && _app_isappsigned (app_hash))
 	{
 		color_hash = config.color_signed;
 
@@ -747,21 +747,21 @@ COLORREF _app_getappcolor (
 
 	if (ptr_app)
 	{
-		if (!is_profilelist && (_r_config_getboolean_ex (L"IsHighlightSpecial", TRUE, L"colors") && _app_isapphaverule (app_hash, FALSE)))
+		if (!is_profilelist && (_r_config_getboolean_ex (L"IsHighlightSpecial", FALSE, L"colors") && _app_isapphaverule (app_hash, FALSE)))
 		{
 			color_hash = config.color_special;
 
 			goto CleanupExit;
 		}
 
-		if (_r_config_getboolean_ex (L"IsHighlightPico", TRUE, L"colors") && ptr_app->type == DATA_APP_PICO)
+		if (_r_config_getboolean_ex (L"IsHighlightPico", FALSE, L"colors") && ptr_app->type == DATA_APP_PICO)
 		{
 			color_hash = config.color_pico;
 
 			goto CleanupExit;
 		}
 
-		if (_r_config_getboolean_ex (L"IsHighlightUndelete", TRUE, L"colors") && ptr_app->is_undeletable)
+		if (_r_config_getboolean_ex (L"IsHighlightUndelete", FALSE, L"colors") && ptr_app->is_undeletable)
 		{
 			color_hash = config.color_nonremovable;
 
@@ -769,7 +769,7 @@ COLORREF _app_getappcolor (
 		}
 	}
 
-	if (_r_config_getboolean_ex (L"IsHighlightSystem", TRUE, L"colors") && is_systemapp)
+	if (_r_config_getboolean_ex (L"IsHighlightSystem", FALSE, L"colors") && is_systemapp)
 	{
 		color_hash = config.color_system;
 
@@ -911,7 +911,7 @@ COLORREF _app_getrulecolor (
 	{
 		color_hash = config.color_invalid;
 	}
-	else if (_r_config_getboolean_ex (L"IsHighlightSpecial", TRUE, L"colors") && (ptr_rule->is_forservices || !_r_obj_isempty (ptr_rule->apps)))
+	else if (_r_config_getboolean_ex (L"IsHighlightSpecial", FALSE, L"colors") && (ptr_rule->is_forservices || !_r_obj_isempty (ptr_rule->apps)))
 	{
 		color_hash = config.color_special;
 	}

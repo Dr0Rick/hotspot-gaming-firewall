@@ -189,6 +189,29 @@ filtering started. The dashboard shows it as "Data used since filtering started"
   adapter. Per-app figures need the ETW kernel network provider, whose cost is still unmeasured
   (see "Open questions").
 
+## D17. The Advanced window keeps simplewall's machinery but not its face (2026-12-01)
+
+The owner asked for the second window to look like part of this program rather than like the
+project it came from. Rewriting it would mean `main.c`, `messages.c`, `controls.c` and
+`listview.c` at once (D13), so instead the parts that carry upstream's identity were changed
+and the code underneath was left alone:
+
+- Tabs: the blocklist, system rules and user rules tabs are not created. This fork's policy is
+  the allowlist, and those three belong to upstream's rule model. Apps, Services, UWP apps,
+  Connections and Packets log remain.
+- Menus: the Blocklist menu and everything under it are gone from the resource and from the
+  localization pass.
+- Toolbar: labels on every button, the important ones first (Enable filters, Allow app,
+  Refresh, Settings), the rest after a separator so a narrow window pushes them into the
+  overflow menu instead of the useful ones. The rules-editor and session-log buttons are gone.
+- Rows: upstream paints signed, system, special, pico, undeletable and connected rows in bright
+  colours. Only "the file is missing" stays on by default, so the list follows the window theme
+  like the dashboard does. The settings still expose every colour for anyone who wants them.
+- Wording: the status bar says "Filtering is on" and "Filtering is off", matching the
+  dashboard, instead of "Filters are enabled." and "Filters are disabled!".
+- The default window is 440x240 dialog units instead of 348x196, which is what the labelled
+  toolbar needs.
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges
