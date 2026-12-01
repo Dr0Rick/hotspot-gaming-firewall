@@ -1,0 +1,73 @@
+# Decisions
+
+Newest last. Each entry: decision, reason, rejected alternatives.
+
+## D1. Base on simplewall d6fa5dfa with routine ff8f811b (2026-12-01)
+
+simplewall needs the routine library, whose public repository stopped receiving code on
+2025-01-07. Every simplewall release after that (3.8.6 to 3.9.2.1) fails to compile against it
+(224 to 327 errors: changed `_r_config_*` signatures, missing `PCR_STRINGREF`). d6fa5dfa
+(2025-02-08, version 3.8.5 plus crash and index fixes) is the newest commit that builds: 0 errors,
+0 warnings. The next commit, 9641e5b4, already fails.
+
+Rejected: v.3.9.2.1 (cannot be built from public sources); patching routine forward (two years of
+unknown semantic changes); v.3.8.5 tag (older, misses fixes).
+
+## D2. Vendor routine in `routine/` (2026-12-01)
+
+Upstream expects routine as a sibling directory `../routine`, outside the repository. Copying
+`src/` and `LICENSE` at the pinned commit makes the tree self-contained and lets us patch it.
+
+Rejected: git submodule (needs network to build, and pulls unrelated upstream files).
+
+## D3. Remove the updater instead of hardening it (2026-12-01)
+
+The routine updater downloads an installer and runs it elevated without a signature check. The
+product must make no network requests, so the code is compiled out (`APP_HAVE_UPDATES` removed).
+Verified: no `WINHTTP.dll` import, no update URL in the binary.
+
+## D4. Fail open: dynamic WFP session, no persistent or boot-time filters (2026-12-01)
+
+Requirement: never lock the user out; survive crashes, sleep and restarts safely. Filters created
+in a session opened with `FWPM_SESSION_FLAG_DYNAMIC` are deleted by the Base Filtering Engine
+when the process ends for any reason. Cost: if the app crashes on a hotspot, data is unprotected
+until it restarts (autostart plus restart registration reduce the window).
+
+Rejected: upstream default of persistent and boot-time filters (a crash or broken config leaves
+the machine offline until manual cleanup).
+
+## D5. A registered hotspot on any adapter selects its profile machine-wide (2026-12-01)
+
+Filters carry no interface condition, so Ethernet, VPN and virtual adapters cannot be used to
+bypass a block. When a hotspot and another network are connected together, restriction wins,
+because unintended mobile data use is the failure this product exists to prevent.
+
+## D6. Separate identity from simplewall (2026-12-01)
+
+New application name, provider, sublayer and tray GUIDs, mutex, config directory and scheduled
+task name, so this app never touches the filters or settings of an installed simplewall.
+
+## D7. Remove upstream features that change system security (2026-12-01)
+
+The install prompt that can disable Windows Firewall (`INetFwPolicy2`), the Windows Update "fix"
+that rewrites service image paths and copies `svchost.exe`, and the enabling of debug/backup/
+take-ownership privileges with high process priority are removed. None is needed for
+allowlist filtering, and the specification forbids touching unrelated security settings.
+
+## D8. `-uninstall` is the recovery command (2026-12-01)
+
+With a dynamic session there is nothing to install ahead of time, so `-install` and its options
+are gone. `hotspotfw.exe -uninstall` deletes every filter, the sublayer and the provider without
+prompting and does not read the profile, so it works even when the configuration is broken.
+
+## Open questions
+
+- Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges
+  at top weight. Decide which of these the hotspot profile keeps (loopback and what DHCP/ND need)
+  after reading `_wfp_create2filters`.
+- Per-app byte counting: ETW `Microsoft-Windows-Kernel-Network` versus TCP EStats. Needs a
+  measured CPU cost before choosing.
+- Bandwidth limit for launchers whose downloads cannot be told apart from gameplay: policy-based
+  QoS throttle is the only driver-free option; unverified on Windows 11 Home.
+- SSID access: Windows 11 24H2+ may deny WLAN SSID queries without Location permission. Measure
+  on this machine and define the fallback.

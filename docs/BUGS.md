@@ -1,0 +1,41 @@
+# Bugs and pitfalls
+
+## Fixed
+
+### B1. Upstream head does not compile from public sources (2026-12-01)
+
+- Symptom: 327 errors building simplewall v.3.9.2.1; `C2197` too many arguments for
+  `_r_config_*`, undefined `PCR_STRINGREF`.
+- Root cause: henrypp/routine has had no public code change since 2025-01-07, while simplewall
+  kept moving against an unpublished routine.
+- Fix: base on the newest buildable pair (`DECISIONS.md` D1).
+- Failed approach: pairing by date using routine's commit date. Its head commit is dated
+  2026-11-13 but only changes documentation; compare by content, not date.
+
+### B2. Updater runs a downloaded installer elevated without verification (2026-12-01)
+
+- Location: `routine/src/rapp.c: _r_update_install` and the download thread.
+- Fix: feature compiled out (`DECISIONS.md` D3). Verified in the binary.
+
+## Open
+
+### B3. Upstream permits all private-range traffic at top weight
+
+`wfp.c: _wfp_create2filters` allows 10/8, 172.16/12, 192.168/16, link-local and multicast for
+every application when `AllowLoopbackConnections` is on. Harmless for mobile data in most cases
+but wider than the hotspot profile should be. Resolve in milestone 1.
+
+### B4. Blocked-packet handling writes the profile at event rate
+
+`log.c: _app_logthread` adds every unknown blocked application to `apps_table` and saves
+`profile.xml` each time. Replace with an in-memory counter and batched saves (milestone 5).
+
+## Pitfalls
+
+- An elevated process cannot be closed, inspected or killed from a non-elevated shell. Test
+  scripts must make the app exit on its own.
+- `netsh wfp show state` returns nothing useful without elevation; an empty result is not
+  evidence that filters are absent.
+- MSBuild at the base commit uses toolset v143; forcing v145 also works and changes the size by
+  about 20 KB.
+- Console output on this machine is code page 932: avoid non-ASCII characters in script output.
