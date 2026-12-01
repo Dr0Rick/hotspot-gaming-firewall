@@ -28,7 +28,7 @@ Internet access is interrupted while filtering is on: about 15 seconds for `fail
 | `allowlist.ps1` | with filtering on for a minute, an allowed program keeps connecting over IPv4 and IPv6 while one outside the allowlist cannot |
 
 | `dashboard.ps1` | the dashboard is the only window at start; allowed apps are listed; Remove takes one off the list; Advanced opens the old window. Filtering stays off, so nothing is interrupted |
-| `advanced.ps1` | not a test: opens the advanced window in dark and light and saves pictures of it, so layout changes can be looked at. Filtering stays off |
+| `advanced.ps1` | opens the advanced window in dark and light, saves pictures of it, and moves it between screens to check it survives a scaling change (`BUGS.md` B8). Filtering stays off |
 | `usage.ps1` | turns filtering on, pulls a known amount with an allowed program (`-DownloadMegabytes`, 10 by default; use 3 on a slow hotspot), compares the Windows adapter counters with what the app shows, and saves pictures of the Data used card before, during and after. Filtering is on for about 40 s |
 | `preset.ps1` | resolves the Apex, Steam, EA app and Easy Anti-Cheat paths from the registry the same way `preset.c` does, then runs the app, picks the Apex preset from Add app and checks that exactly those files ended up on the allowlist and that a second run has nothing left to add. Cuts nothing: the preset does not turn filtering on. Without an elevated shell it prints the list and skips the app part |
 

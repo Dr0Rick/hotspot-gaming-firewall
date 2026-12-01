@@ -25,6 +25,8 @@ public static class AdvWin
 	[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
 	[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 	[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+	[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+	[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 	[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
 
 	// the window that is not the dashboard
@@ -95,6 +97,33 @@ foreach ($theme in 'dark', 'light') {
 		}
 		else {
 			Save-Window $advanced "advanced-$theme"
+
+			# moving the window to a screen with another scaling sends WM_DPICHANGED, which
+			# crashed the app once (BUGS.md B8); do it only on the first pass
+			if ($theme -eq 'dark') {
+				Add-Type -AssemblyName System.Windows.Forms
+
+				$screens = [System.Windows.Forms.Screen]::AllScreens
+
+				if ($screens.Count -lt 2) {
+					$Results.Add('SKIP screen move (only one screen)')
+				}
+				else {
+					$rc = New-Object AdvWin+RECT
+					[AdvWin]::GetWindowRect($advanced, [ref]$rc) | Out-Null
+
+					$here = [System.Windows.Forms.Screen]::FromHandle($advanced)
+					$there = $screens | Where-Object { $_.DeviceName -ne $here.DeviceName } | Select-Object -First 1
+
+					foreach ($target in @($there, $here)) {
+						[AdvWin]::SetWindowPos($advanced, [IntPtr]::Zero, $target.Bounds.X + 40, $target.Bounds.Y + 40, 0, 0, 0x0005) | Out-Null
+						Start-Sleep -Seconds 2
+						$app.Refresh()
+					}
+
+					Note 'survives a move between screens' (-not $app.HasExited)
+				}
+			}
 		}
 	}
 	finally {

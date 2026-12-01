@@ -904,8 +904,6 @@ VOID _app_message_dpichanged (
 	_In_ LONG dpi_value
 )
 {
-	PR_STRING localized_string = NULL;
-
 	_app_windowloadfont (dpi_value);
 
 	_app_imagelist_init (hwnd, dpi_value);
@@ -930,8 +928,6 @@ VOID _app_message_dpichanged (
 	_app_listview_updateby_id (hwnd, DATA_LISTVIEW_CURRENT, PR_UPDATE_TYPE | PR_UPDATE_FORCE);
 
 	_r_wnd_sendmessage (hwnd, 0, WM_SIZE, 0, 0);
-
-	_r_obj_dereference (localized_string);
 }
 
 LONG_PTR _app_message_custdraw (
