@@ -2992,12 +2992,6 @@ INT_PTR CALLBACK DlgProc (
 					break;
 				}
 
-				case IDM_DONATE:
-				{
-					_r_shell_opendefault (_r_app_getdonate_url ());
-					break;
-				}
-
 				case IDM_ABOUT:
 				case IDM_TRAY_ABOUT:
 				{

@@ -3131,18 +3131,11 @@ VOID _r_show_aboutmessage (
 	tdc.pszMainInstruction = _r_app_getname ();
 	tdc.pszContent = str_content;
 	tdc.pfCallback = &_r_msg_callback;
-	tdc.pszExpandedInformation = APP_ABOUT_DONATE;
+	// this fork collects no money and shows no donation links of its own (DECISIONS.md D15)
 
 #if defined(IDI_MAIN)
 	tdc.pszMainIcon = MAKEINTRESOURCE (IDI_MAIN);
 #endif // IDI_MAIN
-
-#if defined(IDS_DONATE)
-	tdc.pszCollapsedControlText = _r_locale_getstring (IDS_DONATE);
-#else
-	tdc.pszCollapsedControlText = L"Donate!";
-#pragma PR_PRINT_WARNING_UNDEFINED(IDS_DONATE)
-#endif // IDS_DONATE
 
 	tdc.pszFooter = APP_ABOUT_FOOTER;
 

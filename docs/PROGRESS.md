@@ -11,7 +11,7 @@ Updated 2026-12-01.
 | 2 | Network detection: SSID, interface notifications, resume | done; real connect/disconnect not exercised yet |
 | 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | modes and hotspot list done and tested; custom profiles next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | Apex preset done and tested; the rest todo |
-| 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | todo |
+| 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | session totals and speed built, not run yet; per-app todo |
 | 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard done and tested; usage and settings pages todo |
 | 7 | Tray menu and background operation | todo |
 | 8 | Tests: filtering over IPv4/IPv6, recovery, sleep/resume, multi-adapter; benchmarks | todo |
@@ -52,6 +52,25 @@ Updated 2026-12-01.
   can post them without the menu. Before adding anything it lists what it found and says that
   the launcher downloads game updates over the same connection, so those downloads cannot be
   kept off the hotspot.
+
+## Built but not run yet
+
+Compiled clean (0 errors, 0 warnings, 1,021,440 bytes) and not yet exercised on the machine:
+every elevated test run needs a UAC approval and three in a row were declined.
+
+- Apex preset, second pass: the EA client is several processes, so `EALocalHostSvc.exe`,
+  `EALaunchHelper.exe` and `EACefSubProcess.exe` are added from the EA install directory, and
+  the EA anti-cheat service (`EAAntiCheatService`, `C:\Program Files\EA\AC\...`) from its
+  service entry. Image paths that are not `.exe` are skipped, which keeps the `EAAntiCheat`
+  driver out. Found by comparing the preset against the processes that showed up in the
+  Advanced window while the game ran.
+- `usage.c` with the "Data used" card on the dashboard (`DECISIONS.md` D16), and
+  `tests/usage.ps1`, which pulls a known 10 MB with an allowed program and compares the
+  adapter counters.
+- `update.c` and the "Check for updates" button (`DECISIONS.md` D15). `WINHTTP.dll` is in the
+  import table again, as that decision requires.
+- Donations removed: the PayPal toolbar button and image, the `IDM_DONATE` command, the
+  About dialog's donate section, and the README line pointing at upstream's donate page.
 
 ## Verified at runtime
 

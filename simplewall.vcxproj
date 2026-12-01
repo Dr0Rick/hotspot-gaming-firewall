@@ -398,6 +398,8 @@
     <ClCompile Include="src\search.c" />
     <ClCompile Include="src\security.c" />
     <ClCompile Include="src\timer.c" />
+    <ClCompile Include="src\update.c" />
+    <ClCompile Include="src\usage.c" />
     <ClCompile Include="src\uwp.cpp" />
     <ClCompile Include="src\wfp.c" />
     <ClCompile Include="src\messages.c" />
@@ -433,6 +435,8 @@
     <ClInclude Include="src\security.h" />
     <ClInclude Include="src\timer.h" />
     <ClInclude Include="src\uwp.h" />
+    <ClInclude Include="src\update.h" />
+    <ClInclude Include="src\usage.h" />
     <ClInclude Include="src\wfp.h" />
     <ClInclude Include="src\messages.h" />
   </ItemGroup>

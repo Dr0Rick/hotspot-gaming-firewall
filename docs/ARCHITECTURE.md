@@ -98,7 +98,8 @@ dashboard.c (main window) <-- netprofile, usage, apps_table
 | `netwatch.c` (new) | current SSID per Wi-Fi adapter, interface change notifications, resume handling |
 | `netprofile.c` (new) | profiles (normal, gaming, custom), SSID to profile map, automatic/manual mode, apply |
 | `preset.c` (new) | locate Apex Legends, Steam, the EA app and Easy Anti-Cheat from the registry; add them to the allowlist |
-| `usage.c` (new) | speed, session/day/month totals, per-app usage, limits, local storage |
+| `usage.c` (new) | adapter counters for the filtering session: totals and live speed |
+| `update.c` (new) | the manual GitHub update check and the download it offers (`DECISIONS.md` D15) |
 | `dashboard.c` (new) | dashboard, application list, usage and settings pages |
 
 `preset.c` has three entry points: `_app_preset_scanapex` returns a list of `ITEM_PRESET`

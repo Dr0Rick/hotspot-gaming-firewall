@@ -100,6 +100,7 @@ DECLSPEC_SELECTANY const LONG64 timer_array[] =
 #define WM_NOTIFICATION (WM_APP + 21)
 #define WM_NETWORKCHANGED (WM_APP + 22)
 #define WM_DASHBOARD_UPDATE (WM_APP + 23)
+#define WM_UPDATE_RESULT (WM_APP + 24)
 
 #include "controls.h"
 #include "dashboard.h"
@@ -121,5 +122,7 @@ DECLSPEC_SELECTANY const LONG64 timer_array[] =
 #include "security.h"
 #include "timer.h"
 #include "ui.h"
+#include "update.h"
+#include "usage.h"
 #include "uwp.h"
 #include "wfp.h"

@@ -136,6 +136,43 @@ PR_LIST _app_netwatch_getnetworks ()
 	return list;
 }
 
+// the interface behind the connected network, for the adapter counters
+BOOLEAN _app_netwatch_getluid (
+	_Out_ PNET_LUID luid
+)
+{
+	PWLAN_INTERFACE_INFO_LIST interfaces = NULL;
+	ULONG status;
+	BOOLEAN is_found = FALSE;
+
+	RtlZeroMemory (luid, sizeof (NET_LUID));
+
+	if (!hwlan)
+		return FALSE;
+
+	status = WlanEnumInterfaces (hwlan, NULL, &interfaces);
+
+	if (status != ERROR_SUCCESS)
+		return FALSE;
+
+	for (ULONG i = 0; i < interfaces->dwNumberOfItems; i++)
+	{
+		if (interfaces->InterfaceInfo[i].isState != wlan_interface_state_connected)
+			continue;
+
+		if (ConvertInterfaceGuidToLuid (&interfaces->InterfaceInfo[i].InterfaceGuid, luid) != NO_ERROR)
+			continue;
+
+		is_found = TRUE;
+
+		break;
+	}
+
+	WlanFreeMemory (interfaces);
+
+	return is_found;
+}
+
 VOID _app_netwatch_refresh ()
 {
 	R_STRINGBUILDER sb;

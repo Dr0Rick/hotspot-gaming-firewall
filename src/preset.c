@@ -162,7 +162,7 @@ static VOID _app_preset_scangamedirectory (
 {
 	_app_preset_addfile (list, directory, L"r5apex_dx12.exe", L"Apex Legends");
 	_app_preset_addfile (list, directory, L"r5apex.exe", L"Apex Legends");
-	_app_preset_addfile (list, directory, L"EAAntiCheat.GameServiceLauncher.exe", L"Anti-cheat (Apex)");
+	_app_preset_addfile (list, directory, L"EAAntiCheat.GameServiceLauncher.exe", L"Anti-cheat");
 }
 
 static VOID _app_preset_scanapexinstall (
@@ -187,6 +187,15 @@ static VOID _app_preset_scaneaapp (
 {
 	static LPWSTR values[] = {L"DesktopAppPath", L"LauncherAppPath", L"ClientPath"};
 
+	// the client is several processes: the service and the helpers sign in and start the game,
+	// and the browser subprocess is what the login page runs in
+	static LPCWSTR helpers[] = {
+		L"EA Desktop\\EABackgroundService.exe",
+		L"EA Desktop\\EALocalHostSvc.exe",
+		L"EA Desktop\\EALaunchHelper.exe",
+		L"EA Desktop\\EACefSubProcess.exe",
+	};
+
 	PR_STRING path;
 	PR_STRING directory;
 
@@ -202,12 +211,12 @@ static VOID _app_preset_scaneaapp (
 		_r_obj_dereference (path);
 	}
 
-	// the background service does the sign-in
 	directory = _app_preset_getregstring (HKEY_LOCAL_MACHINE, L"SOFTWARE\\Electronic Arts\\EA Desktop", L"InstallLocation");
 
 	if (directory)
 	{
-		_app_preset_addfile (list, &directory->sr, L"EA Desktop\\EABackgroundService.exe", L"EA app (background service)");
+		for (ULONG_PTR i = 0; i < RTL_NUMBER_OF (helpers); i++)
+			_app_preset_addfile (list, &directory->sr, helpers[i], L"EA app (helper)");
 
 		_r_obj_dereference (directory);
 	}
@@ -220,6 +229,7 @@ static VOID _app_preset_scananticheat (
 	static LPWSTR services[] = {
 		L"System\\CurrentControlSet\\Services\\EasyAntiCheat_EOS",
 		L"System\\CurrentControlSet\\Services\\EasyAntiCheat",
+		L"System\\CurrentControlSet\\Services\\EAAntiCheatService",
 	};
 
 	PR_STRING path;
@@ -231,7 +241,9 @@ static VOID _app_preset_scananticheat (
 		if (!path)
 			continue;
 
-		_app_preset_additem (list, path, L"Easy Anti-Cheat");
+		// one of these is a driver; only the user-mode services make connections
+		if (_r_str_isendsswith2 (&path->sr, L".exe", TRUE))
+			_app_preset_additem (list, path, L"Anti-cheat");
 
 		_r_obj_dereference (path);
 	}

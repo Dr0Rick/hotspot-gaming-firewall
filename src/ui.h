@@ -37,6 +37,7 @@ typedef struct _UI_FONTS
 #define UI_GLYPH_SHIELD L"\uE83D"
 #define UI_GLYPH_WIFI L"\uE701"
 #define UI_GLYPH_GLOBE L"\uE774"
+#define UI_GLYPH_DATA L"\uE9D9"
 
 VOID _app_ui_gettheme (
 	_Out_ PUI_THEME theme

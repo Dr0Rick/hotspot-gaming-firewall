@@ -41,8 +41,12 @@ Done:
 - The app no longer touches other security settings: the prompt that could turn Windows
   Firewall off, the Windows Update service "fix", the extra process privileges, the ACL
   rewriting of WFP objects and the changes to system-wide WFP engine options are removed.
-- No network requests of its own. The self-updater is gone and the binary no longer links
-  WinHTTP.
+- One network request, and only when you ask for it: "Check for updates" asks GitHub for the
+  latest release and, if you say yes, downloads it to your Downloads folder. Nothing is checked
+  in the background, nothing is sent anywhere, and there is no telemetry.
+- Data used: while filtering is on, the dashboard shows how much the Wi-Fi adapter sent and
+  received since it started, and the current speed. The figures are the adapter's own counters,
+  so they cover everything the PC moved over that adapter, not only the allowed apps.
 - Own name, executable and WFP provider, so it does not interfere with an installed simplewall.
 - Reads the name of the connected Wi-Fi network through WLAN notifications, without polling,
   and shows it in the tray tooltip.
@@ -141,9 +145,6 @@ one job.
   from. Copyright (c) 2016-2025 Henry++.
 - **[routine](https://github.com/henrypp/routine)** by Henry++, the support library in
   `routine/`, included at commit `ff8f811b`.
-
-If this fork is useful to you, consider supporting the original author:
-<https://github.com/henrypp/simplewall#donate>.
 
 The original copyright notices are kept in every source file. Changes made in this fork are in
 the git history after commit `d6fa5dfa`.

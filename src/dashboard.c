@@ -5,11 +5,15 @@
 
 // sizes are in 96 dpi units
 #define DASH_WIDTH 460
-#define DASH_HEIGHT 640
+#define DASH_HEIGHT 712
 #define DASH_MARGIN 16
 #define DASH_GAP 12
 #define DASH_ROW_HEIGHT 44
 #define DASH_BUTTON_HEIGHT 32
+
+// one second while the window is visible; the totals come from counters, not from polling
+#define DASH_TIMER_USAGE 1
+#define DASH_TIMER_USAGE_ELAPSE 1000
 
 typedef struct _DASH_ROW
 {
@@ -27,6 +31,7 @@ static struct
 	UI_FONTS fonts;
 	RECT rc_status;
 	RECT rc_network;
+	RECT rc_usage;
 	RECT rc_apps;
 	PR_STRING network;
 	HBRUSH hbrush_card;
@@ -261,8 +266,13 @@ static VOID _dash_layout (
 		SWP_NOZORDER | SWP_NOACTIVATE
 	);
 
+	// data used
+	top = dash.rc_network.bottom + _dash_scale (DASH_GAP);
+
+	SetRect (&dash.rc_usage, margin, top, rc.right - margin, top + _dash_scale (64));
+
 	// allowed apps: heading with its buttons, then the list down to the footer
-	top = dash.rc_network.bottom + _dash_scale (20);
+	top = dash.rc_usage.bottom + _dash_scale (20);
 
 	width = _dash_scale (84);
 	left = rc.right - margin - width;
@@ -292,6 +302,16 @@ static VOID _dash_layout (
 	top = rc.bottom - margin - button_height;
 
 	SetWindowPos (GetDlgItem (hwnd, IDC_DASH_ADVANCED), NULL, margin, top, _dash_scale (104), button_height, SWP_NOZORDER | SWP_NOACTIVATE);
+
+	SetWindowPos (
+		GetDlgItem (hwnd, IDC_DASH_UPDATE),
+		NULL,
+		margin + _dash_scale (104) + _dash_scale (8),
+		top,
+		_dash_scale (132),
+		button_height,
+		SWP_NOZORDER | SWP_NOACTIVATE
+	);
 
 	width = _dash_scale (188);
 
@@ -360,6 +380,108 @@ static VOID _dash_getstatus (
 			_r_str_copy (buffer, buffer_length, L"Nothing is blocked. Filtering starts when you join a Wi-Fi network you have marked as a hotspot.");
 		}
 	}
+}
+
+// the counters belong to the adapter, so this is everything the PC moved while filtering
+// was on, not only the allowed apps
+static VOID _dash_paintusage (
+	_In_ HDC hdc,
+	_In_ LONG margin
+)
+{
+	WCHAR received[64];
+	WCHAR sent[64];
+	WCHAR speed[64];
+	WCHAR buffer[256];
+	USAGE_INFO usage;
+	PR_STRING interval;
+	LPCWSTR caption;
+	RECT rc;
+	LONG size;
+
+	_app_usage_get (&usage);
+
+	_app_ui_drawcard (hdc, &dash.rc_usage, _dash_scale (8), dash.theme.card, dash.theme.border);
+
+	size = _dash_scale (24);
+
+	SetRect (&rc, dash.rc_usage.left + margin, dash.rc_usage.top, dash.rc_usage.left + margin + size, dash.rc_usage.bottom);
+
+	_app_ui_drawtext (
+		hdc,
+		dash.fonts.icon,
+		usage.is_running ? dash.theme.text : dash.theme.neutral,
+		UI_GLYPH_DATA,
+		&rc,
+		DT_CENTER | DT_VCENTER | DT_SINGLELINE
+	);
+
+	if (!usage.seconds && !usage.received && !usage.sent)
+	{
+		caption = L"Data used";
+
+		_r_str_copy (buffer, RTL_NUMBER_OF (buffer), L"Counting starts when filtering does.");
+	}
+	else
+	{
+		caption = usage.is_running ? L"Data used since filtering started" : L"Data used while filtering was on";
+
+		_r_format_bytesize64 (received, RTL_NUMBER_OF (received), usage.received);
+		_r_format_bytesize64 (sent, RTL_NUMBER_OF (sent), usage.sent);
+
+		interval = _r_format_interval (usage.seconds, FALSE);
+
+		if (usage.is_running && (usage.speed_received || usage.speed_sent))
+		{
+			_r_format_bytesize64 (speed, RTL_NUMBER_OF (speed), usage.speed_received + usage.speed_sent);
+
+			_r_str_printf (
+				buffer,
+				RTL_NUMBER_OF (buffer),
+				L"%s down, %s up in %s — %s/s now",
+				received,
+				sent,
+				_r_obj_getstringordefault (interval, L"a moment"),
+				speed
+			);
+		}
+		else
+		{
+			_r_str_printf (
+				buffer,
+				RTL_NUMBER_OF (buffer),
+				L"%s down, %s up in %s",
+				received,
+				sent,
+				_r_obj_getstringordefault (interval, L"a moment")
+			);
+		}
+
+		if (interval)
+			_r_obj_dereference (interval);
+	}
+
+	SetRect (
+		&rc,
+		rc.right + _dash_scale (12),
+		dash.rc_usage.top + _dash_scale (12),
+		dash.rc_usage.right - margin,
+		dash.rc_usage.top + _dash_scale (30)
+	);
+
+	_app_ui_drawtext (hdc, dash.fonts.caption, dash.theme.text_secondary, caption, &rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+
+	rc.top = rc.bottom;
+	rc.bottom = rc.top + _dash_scale (22);
+
+	_app_ui_drawtext (
+		hdc,
+		dash.fonts.strong,
+		(usage.received || usage.sent) ? dash.theme.text : dash.theme.text_secondary,
+		buffer,
+		&rc,
+		DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS
+	);
 }
 
 static VOID _dash_paint (
@@ -432,6 +554,9 @@ static VOID _dash_paint (
 		&rc,
 		DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS
 	);
+
+	// data used
+	_dash_paintusage (hdc, margin);
 
 	// allowed apps
 	SetRect (&rc, margin, dash.rc_apps.top - _dash_scale (48), rc_client.right - margin - _dash_scale (196), dash.rc_apps.top - _dash_scale (28));
@@ -845,6 +970,78 @@ static VOID _dash_command_preset (
 	_dash_refresh (hwnd);
 }
 
+// the check runs on its own thread; the answer comes back as WM_UPDATE_RESULT
+static VOID _dash_command_update (
+	_In_ HWND hwnd
+)
+{
+	if (_app_update_isbusy ())
+		return;
+
+	EnableWindow (GetDlgItem (hwnd, IDC_DASH_UPDATE), FALSE);
+
+	SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Checking…");
+
+	_app_update_check (hwnd);
+}
+
+static VOID _dash_update_result (
+	_In_ HWND hwnd,
+	_In_ PUPDATE_INFO info
+)
+{
+	WCHAR buffer[1024];
+	LPCWSTR notes;
+
+	SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Check for updates");
+	EnableWindow (GetDlgItem (hwnd, IDC_DASH_UPDATE), TRUE);
+
+	if (info->error_code || _r_obj_isstringempty (info->version))
+	{
+		_r_show_message (
+			hwnd,
+			MB_OK | MB_ICONWARNING,
+			L"Update",
+			L"Could not reach GitHub to ask about updates. Check your connection and try again."
+		);
+	}
+	else if (!info->is_newer)
+	{
+		_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"You have the newest version (%s).", _r_app_getversion ());
+
+		_r_show_message (hwnd, MB_OK | MB_ICONINFORMATION, L"Update", buffer);
+	}
+	else
+	{
+		notes = _r_obj_getstringordefault (info->notes, L"");
+
+		_r_str_printf (
+			buffer,
+			RTL_NUMBER_OF (buffer),
+			L"Version %s is out. You have %s.\r\n\r\n%.*s\r\n\r\nDownload it now?",
+			info->version->buffer,
+			_r_app_getversion (),
+			UPDATE_NOTES_MAX,
+			notes
+		);
+
+		if (_r_show_message (hwnd, MB_OKCANCEL | MB_ICONINFORMATION, L"Update", buffer) == IDOK)
+		{
+			if (!_r_obj_isstringempty (info->download_url))
+			{
+				_app_update_download (hwnd, info);
+			}
+			else if (!_r_obj_isstringempty (info->page_url))
+			{
+				// a release without a file to download: open its page instead
+				_r_shell_opendefault (info->page_url->buffer);
+			}
+		}
+	}
+
+	_app_update_free (info);
+}
+
 static VOID _dash_command_add (
 	_In_ HWND hwnd
 )
@@ -953,6 +1150,7 @@ static INT_PTR CALLBACK DashboardProc (
 			);
 
 			_dash_addbutton (hwnd, IDC_DASH_ADVANCED, L"Advanced\u2026", WS_GROUP);
+			_dash_addbutton (hwnd, IDC_DASH_UPDATE, L"Check for updates", 0);
 			_dash_addbutton (hwnd, IDC_DASH_RESTORE, L"Restore network access", 0);
 
 			_dash_applytheme (hwnd);
@@ -976,11 +1174,31 @@ static INT_PTR CALLBACK DashboardProc (
 			_dash_loadapps (hwnd);
 			_dash_refresh (hwnd);
 
+			SetTimer (hwnd, DASH_TIMER_USAGE, DASH_TIMER_USAGE_ELAPSE, NULL);
+
 			return TRUE;
+		}
+
+		case WM_TIMER:
+		{
+			if (wparam != DASH_TIMER_USAGE)
+				break;
+
+			// only while something is on screen to show it on
+			if (!IsWindowVisible (hwnd) || _r_wnd_isminimized (hwnd))
+				break;
+
+			_app_usage_sample ();
+
+			InvalidateRect (hwnd, &dash.rc_usage, FALSE);
+
+			break;
 		}
 
 		case WM_DESTROY:
 		{
+			KillTimer (hwnd, DASH_TIMER_USAGE);
+
 			_dash_freerows (GetDlgItem (hwnd, IDC_DASH_APPS));
 
 			_app_ui_destroyfonts (&dash.fonts);
@@ -1086,6 +1304,12 @@ static INT_PTR CALLBACK DashboardProc (
 		case WM_DASHBOARD_UPDATE:
 		{
 			_dash_refresh (hwnd);
+			return TRUE;
+		}
+
+		case WM_UPDATE_RESULT:
+		{
+			_dash_update_result (hwnd, (PUPDATE_INFO)lparam);
 			return TRUE;
 		}
 
@@ -1211,6 +1435,12 @@ static INT_PTR CALLBACK DashboardProc (
 				case IDC_DASH_ADVANCED:
 				{
 					SendMessageW (_r_app_gethwnd (), WM_COMMAND, MAKEWPARAM (IDM_TRAY_ADVANCED, 0), 0);
+					break;
+				}
+
+				case IDC_DASH_UPDATE:
+				{
+					_dash_command_update (hwnd);
 					break;
 				}
 

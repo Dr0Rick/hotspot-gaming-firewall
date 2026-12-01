@@ -207,5 +207,15 @@ VOID _app_netprofile_onapplied (
 	if (_InterlockedExchange (&is_pending, 0))
 		PostMessageW (hwnd, WM_NETWORKCHANGED, 0, 0);
 
+	// a usage session is one stretch of filtering
+	if (_wfp_isfiltersinstalled ())
+	{
+		_app_usage_start ();
+	}
+	else
+	{
+		_app_usage_stop ();
+	}
+
 	_app_dashboard_update ();
 }

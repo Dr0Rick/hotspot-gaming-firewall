@@ -154,6 +154,41 @@ The preset cannot promise that updates stay off the hotspot: the launcher signs 
 downloads over the same connection, and telling them apart would need packet inspection, which
 this app does not do. The confirmation says so in plain words instead.
 
+## D15. A manual update check, against the earlier no-network rule (2026-12-01)
+
+The project started with "the app makes no network requests of its own", and the inherited
+updater was removed and verified gone. The owner asked for an in-app update feature through
+GitHub and, when told it reverses that rule and puts network code back in the binary, chose it
+anyway. So:
+
+- `update.c` asks `api.github.com` for the latest release of this repository, compares the tag
+  with the built version and, if the user agrees, downloads the release file into the Downloads
+  folder and shows it in Explorer. A release without a file opens its page in the browser.
+- Only on the "Check for updates" button. No check at start-up, no timer, nothing in the
+  background, nothing sent about the machine beyond what an HTTPS request carries.
+- It does not replace the running program: a firewall that overwrites its own executable while
+  filters are up is a worse idea than copying a file by hand.
+- `WINHTTP.dll` is in the import table again (`dumpbin /imports`). The README says so.
+- The donation links that came with the upstream About dialog are gone (`APP_ABOUT_DONATE` in
+  `routine/src/rconfig.h` is empty, the expanded section in `_r_show_aboutmessage` is removed,
+  and the PayPal toolbar button and image are deleted). This fork asks for no money.
+
+## D16. Data used comes from the adapter counters (2026-12-01)
+
+`usage.c` reads `GetIfEntry2` for the connected Wi-Fi interface and keeps the difference since
+filtering started. The dashboard shows it as "Data used since filtering started".
+
+- The totals need no polling: the counters are absolute, so one reading at the end would do.
+  The one-second timer in the dashboard exists only for the live speed and stops with the
+  window hidden or minimized.
+- A session is one stretch of filtering. Reapplying the filters, which happens whenever the
+  allowlist changes, continues the same session; the numbers stay on screen after filtering
+  stops so they can be read.
+- Changing network mid-session rebases the counters and keeps the running total.
+- These are adapter figures, not per-app ones: they include everything the PC moved over that
+  adapter. Per-app figures need the ETW kernel network provider, whose cost is still unmeasured
+  (see "Open questions").
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges

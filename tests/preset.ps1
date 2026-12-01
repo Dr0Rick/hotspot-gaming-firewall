@@ -30,7 +30,7 @@ function Add-Found([string]$path, [string]$label) {
 function Add-GameDirectory([string]$directory) {
 	Add-Found (Join-Path $directory 'r5apex_dx12.exe') 'Apex Legends'
 	Add-Found (Join-Path $directory 'r5apex.exe') 'Apex Legends'
-	Add-Found (Join-Path $directory 'EAAntiCheat.GameServiceLauncher.exe') 'Anti-cheat (Apex)'
+	Add-Found (Join-Path $directory 'EAAntiCheat.GameServiceLauncher.exe') 'Anti-cheat'
 }
 
 # the game, wherever the EA install put it
@@ -67,11 +67,17 @@ foreach ($value in 'DesktopAppPath', 'LauncherAppPath', 'ClientPath') {
 }
 
 $ea = Get-RegString 'HKLM:\SOFTWARE\Electronic Arts\EA Desktop' 'InstallLocation'
-if ($ea) { Add-Found (Join-Path $ea 'EA Desktop\EABackgroundService.exe') 'EA app (background service)' }
 
-# Easy Anti-Cheat, from the service it registers
-foreach ($service in 'EasyAntiCheat_EOS', 'EasyAntiCheat') {
-	Add-Found (Get-RegString "HKLM:\SYSTEM\CurrentControlSet\Services\$service" 'ImagePath') 'Easy Anti-Cheat'
+if ($ea) {
+	foreach ($helper in 'EABackgroundService.exe', 'EALocalHostSvc.exe', 'EALaunchHelper.exe', 'EACefSubProcess.exe') {
+		Add-Found (Join-Path $ea "EA Desktop\$helper") 'EA app (helper)'
+	}
+}
+
+# the anti-cheats, from the services they register; the EAAntiCheat service is a driver
+foreach ($service in 'EasyAntiCheat_EOS', 'EasyAntiCheat', 'EAAntiCheatService') {
+	$path = Get-RegString "HKLM:\SYSTEM\CurrentControlSet\Services\$service" 'ImagePath'
+	if ($path -and $path.ToLower().EndsWith('.exe')) { Add-Found $path 'Anti-cheat' }
 }
 
 Note 'game found' ([bool]($Found | Where-Object { $_.Label -eq 'Apex Legends' }))
