@@ -807,17 +807,21 @@ HWND _r_app_createwindow (
 		app_global.main.taskbar_msg,
 	};
 
+#if defined(APP_HAVE_UPDATES)
 	WCHAR locale_version[64];
+#endif // APP_HAVE_UPDATES
 	HWND hwnd;
 	LONG dpi_value;
 	LONG icon_small;
 	LONG icon_large;
 
+#if defined(APP_HAVE_UPDATES)
 	// configure components
 	_r_str_fromlong64 (locale_version, RTL_NUMBER_OF (locale_version), _r_locale_getversion ());
 
 	_r_update_addcomponent (_r_app_getname (), _r_app_getnameshort (), _r_app_getversion (), _r_app_getdirectory (), TRUE);
 	_r_update_addcomponent (L"Language pack", L"language", locale_version, _r_app_getlocalepath (), FALSE);
+#endif // APP_HAVE_UPDATES
 
 	// create main window
 	hwnd = _r_wnd_createwindow (hinst, dlg_name, NULL, dlg_proc, NULL);
@@ -2058,6 +2062,7 @@ BOOLEAN _r_autorun_isenabled ()
 // Update checker (optional feature)
 //
 
+#if defined(APP_HAVE_UPDATES)
 BOOLEAN NTAPI _r_update_downloadcallback (
 	_In_ ULONG total_written,
 	_In_ ULONG total_length,
@@ -2832,6 +2837,7 @@ VOID _r_update_install (
 
 	_r_obj_dereference (cmd_string);
 }
+#endif // APP_HAVE_UPDATES
 
 //
 // Logging

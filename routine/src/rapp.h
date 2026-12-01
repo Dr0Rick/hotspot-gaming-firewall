@@ -455,6 +455,7 @@ FORCEINLINE HRESULT _r_theme_setdarkmode (
 // Update checker (optional feature)
 //
 
+#if defined(APP_HAVE_UPDATES)
 BOOLEAN NTAPI _r_update_downloadcallback (
 	_In_ ULONG total_written,
 	_In_ ULONG total_length,
@@ -521,6 +522,7 @@ VOID _r_update_install (
 	_In_opt_ HWND hwnd,
 	_In_ PR_UPDATE_COMPONENT update_component
 );
+#endif // APP_HAVE_UPDATES
 
 //
 // Logging

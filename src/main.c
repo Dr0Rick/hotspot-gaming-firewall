@@ -178,13 +178,6 @@ VOID _app_config_apply (
 			break;
 		}
 
-		case IDC_CHECKUPDATES_CHK:
-		case IDM_CHECKUPDATES_CHK:
-		{
-			new_val = !_r_update_isenabled (FALSE);
-			break;
-		}
-
 		case IDC_RULE_BLOCKOUTBOUND:
 		case IDM_RULE_BLOCKOUTBOUND:
 		{
@@ -326,16 +319,6 @@ VOID _app_config_apply (
 
 			if (hsettings)
 				_r_ctrl_checkbutton (hsettings, IDC_SKIPUACWARNING_CHK, is_enabled);
-
-			break;
-		}
-
-		case IDC_CHECKUPDATES_CHK:
-		case IDM_CHECKUPDATES_CHK:
-		{
-			_r_update_enable (new_val);
-
-			_r_menu_checkitem (hmenu, IDM_CHECKUPDATES_CHK, 0, MF_BYCOMMAND, new_val);
 
 			break;
 		}
@@ -546,8 +529,6 @@ VOID _app_config_apply (
 		case IDC_STARTMINIMIZED_CHK:
 		case IDM_SKIPUACWARNING_CHK:
 		case IDC_SKIPUACWARNING_CHK:
-		case IDM_CHECKUPDATES_CHK:
-		case IDC_CHECKUPDATES_CHK:
 		case IDM_PROFILETYPE_PLAIN:
 		case IDM_PROFILETYPE_COMPRESSED:
 		case IDM_PROFILETYPE_ENCRYPTED:
@@ -597,8 +578,6 @@ INT_PTR CALLBACK SettingsProc (
 #if defined(APP_HAVE_SKIPUAC)
 					_r_ctrl_checkbutton (hwnd, IDC_SKIPUACWARNING_CHK, _r_skipuac_isenabled ());
 #endif // APP_HAVE_SKIPUAC
-
-					_r_ctrl_checkbutton (hwnd, IDC_CHECKUPDATES_CHK, _r_update_isenabled (FALSE));
 
 					_r_locale_enum (hwnd, IDC_LANGUAGE, 0);
 
@@ -904,7 +883,6 @@ INT_PTR CALLBACK SettingsProc (
 					_r_ctrl_setstring (hwnd, IDC_LOADONSTARTUP_CHK, _r_locale_getstring (IDS_LOADONSTARTUP_CHK));
 					_r_ctrl_setstring (hwnd, IDC_STARTMINIMIZED_CHK, _r_locale_getstring (IDS_STARTMINIMIZED_CHK));
 					_r_ctrl_setstring (hwnd, IDC_SKIPUACWARNING_CHK, _r_locale_getstring (IDS_SKIPUACWARNING_CHK));
-					_r_ctrl_setstring (hwnd, IDC_CHECKUPDATES_CHK, _r_locale_getstring (IDS_CHECKUPDATES_CHK));
 
 					_r_ctrl_setstring (hwnd, IDC_LANGUAGE_HINT, _r_locale_getstring (IDS_LANGUAGE_HINT));
 
@@ -1427,7 +1405,6 @@ INT_PTR CALLBACK SettingsProc (
 				case IDC_LOADONSTARTUP_CHK:
 				case IDC_STARTMINIMIZED_CHK:
 				case IDC_SKIPUACWARNING_CHK:
-				case IDC_CHECKUPDATES_CHK:
 				case IDC_RULE_BLOCKOUTBOUND:
 				case IDC_RULE_BLOCKINBOUND:
 				case IDC_RULE_ALLOWLOOPBACK:
@@ -2162,7 +2139,6 @@ INT_PTR CALLBACK DlgProc (
 	{
 		case WM_INITDIALOG:
 		{
-			WCHAR internal_profile_version[64];
 			ENUM_INSTALL_TYPE install_type;
 			LONG dpi_value;
 
@@ -2223,14 +2199,6 @@ INT_PTR CALLBACK DlgProc (
 			_r_settings_addpage (IDD_SETTINGS_NOTIFICATIONS, IDS_TITLE_NOTIFICATIONS);
 			_r_settings_addpage (IDD_SETTINGS_LOGGING, IDS_TITLE_LOGGING);
 			_r_settings_addpage (IDD_SETTINGS_EXCLUDE, IDS_TITLE_EXCLUDE);
-
-			// add blocklist to update
-			if (!_r_config_getboolean (L"IsInternalRulesDisabled", FALSE))
-			{
-				_r_str_fromlong64 (internal_profile_version, RTL_NUMBER_OF (internal_profile_version), profile_info.profile_internal_timestamp);
-
-				_r_update_addcomponent (L"Internal rules", L"rules_internal", internal_profile_version, profile_info.profile_path_internal, FALSE);
-			}
 
 			_app_network_initialize (hwnd);
 
@@ -3122,12 +3090,6 @@ INT_PTR CALLBACK DlgProc (
 					break;
 				}
 
-				case IDM_CHECKUPDATES:
-				{
-					_r_update_check (hwnd);
-					break;
-				}
-
 				case IDM_DONATE:
 				{
 					_r_shell_opendefault (_r_app_getdonate_url ());
@@ -3413,7 +3375,6 @@ INT_PTR CALLBACK DlgProc (
 				case IDM_LOADONSTARTUP_CHK:
 				case IDM_STARTMINIMIZED_CHK:
 				case IDM_SKIPUACWARNING_CHK:
-				case IDM_CHECKUPDATES_CHK:
 				case IDM_RULE_BLOCKOUTBOUND:
 				case IDM_RULE_BLOCKINBOUND:
 				case IDM_RULE_ALLOWLOOPBACK:
