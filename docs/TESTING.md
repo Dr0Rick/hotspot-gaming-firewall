@@ -28,6 +28,7 @@ Internet access is interrupted while filtering is on: about 15 seconds for `fail
 | `allowlist.ps1` | with filtering on for a minute, an allowed program keeps connecting over IPv4 and IPv6 while one outside the allowlist cannot |
 
 | `dashboard.ps1` | the dashboard is the only window at start; allowed apps are listed; Remove takes one off the list; Advanced opens the old window. Filtering stays off, so nothing is interrupted |
+| `restore.ps1` | starts once to write settings, saves a window position on a second screen, starts again and checks no crash dump appeared (`BUGS.md` B8). Skipped with one screen. Filtering stays off |
 | `advanced.ps1` | opens the advanced window in dark and light, saves pictures of it, and moves it between screens to check it survives a scaling change (`BUGS.md` B8). Filtering stays off |
 | `usage.ps1` | turns filtering on, pulls a known amount with an allowed program (`-DownloadMegabytes`, 10 by default; use 3 on a slow hotspot), compares the Windows adapter counters with what the app shows, and saves pictures of the Data used card before, during and after. Filtering is on for about 40 s |
 | `preset.ps1` | resolves the Apex, Steam, EA app and Easy Anti-Cheat paths from the registry the same way `preset.c` does, then runs the app, picks the Apex preset from Add app and checks that exactly those files ended up on the allowlist and that a second run has nothing left to add. Cuts nothing: the preset does not turn filtering on. Without an elevated shell it prints the list and skips the app part |
@@ -54,6 +55,15 @@ skipped when the network has no IPv6.
   Esc to close.
 - `hotspotfw.exe -uninstall` while filtering is on asks for confirmation, then removes the
   filters.
+
+## When a test says the app is still running
+
+An unhandled exception does not end the process: routine writes a minidump to
+`Desktophotspotfw_crash` and shows a dialog, so the process is alive and a check for that
+alone passes. Use `Note-NoCrash` from `common.ps1`, which counts the dumps before and after.
+To read a dump without a debugger: parse its exception record for the module RVA, build once
+with `GenerateMapFile` to name the function, and check the module checksum in the dump to be
+sure which build crashed (`BUGS.md` B8).
 
 ## If something goes wrong
 

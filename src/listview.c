@@ -3,6 +3,11 @@
 
 #include "global.h"
 
+// the window restores its saved position before the tabs exist, so a position on a monitor
+// with other scaling brings WM_DPICHANGED while the tab control is still empty. Callers read
+// the id straight away, so the first page is handed out instead of a null pointer (BUGS.md B8)
+static ITEM_TAB_CONTEXT tab_context_fallback = {IDC_APPS_PROFILE, IDS_TAB_APPS};
+
 PITEM_TAB_CONTEXT _app_listview_getcontext (
 	_In_ HWND hwnd,
 	_In_ INT tab_id
@@ -19,6 +24,9 @@ PITEM_TAB_CONTEXT _app_listview_getcontext (
 	}
 
 	context = (PITEM_TAB_CONTEXT)_r_tab_getitemlparam (hwnd, IDC_TAB, tab_id);
+
+	if (!context)
+		return &tab_context_fallback;
 
 	return context;
 }

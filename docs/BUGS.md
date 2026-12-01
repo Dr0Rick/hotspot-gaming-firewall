@@ -40,18 +40,37 @@ The Data used card showed `â€"` where an em dash belonged. The character had 
 system code page. Source files stay ASCII; non-ASCII goes in as `\uXXXX`. Check with
 `[IO.File]::ReadAllBytes(path) | Where-Object { $_ -gt 127 }` before building.
 
-### B8. Moving the advanced window to another screen crashed the app (2026-12-01)
+### B8. Starting with the window saved on a second screen crashed the app (2026-12-01)
 
-`_app_message_dpichanged` ended with `_r_obj_dereference (localized_string)`. Rewriting the
-toolbar labels (`DECISIONS.md` D17) removed every assignment to that variable, so it was still
-NULL when the window moved to a screen with different scaling and Windows sent
-`WM_DPICHANGED`: access violation reading `0x0`. The variable and the dereference are gone.
+Two faults in `WM_DPICHANGED` handling, both access violations reading `0x0`, and both only
+visible on a PC with two screens at different scaling:
+
+1. `_app_message_dpichanged` ended with `_r_obj_dereference (localized_string)`. Rewriting the
+   toolbar labels (`DECISIONS.md` D17) removed every assignment to that variable, so it was
+   still NULL. The variable and the dereference are gone.
+2. The real one: `WM_INITDIALOG` calls `_r_window_restoreposition` before `_app_tabs_init`, so
+   a position saved on a screen with other scaling brings `WM_DPICHANGED` while the tab control
+   is still empty. `_app_listview_getcontext` returned the NULL lparam and a dozen call sites
+   read `->listview_id` from it without checking. It now returns a static fallback context
+   (the apps page) instead of NULL, which covers every one of those call sites.
+
+The ini on this machine had `Position=-1699,253`, a window left on the external screen, so the
+app died a second or two after every start.
 
 How it was found, since there is no debugger on this machine: routine writes a minidump to
-`Desktop\hotspotfw_crash`. The exception record in it gave `0xC0000005` at module RVA
-`0x7B6A3`; a build with `GenerateMapFile` turned on named the function at that address.
-`tests/advanced.ps1` now moves the window between screens and checks the process is still
-alive.
+`Desktop\hotspotfw_crash`. Its exception record gave `0xC0000005` at module RVA `0x7B6A6`, a
+build with `GenerateMapFile` named the function, and `dumpbin /disasm` showed the faulting
+instruction was a read right after `_r_tab_getitemlparam`. The module checksum in the dump
+tells which build each one came from, which is worth checking before blaming the wrong fix.
+
+`tests/restore.ps1` reproduces it: it saves a position on the second screen and starts again.
+`tests/advanced.ps1` moves the window between screens. Both fail without the fallback and pass
+with it.
+
+Note for every test from now on: an unhandled exception does **not** end the process. Routine
+catches it, writes the dump and shows a dialog, so a check for "is it still running" passes
+through a crash. `common.ps1` has `Note-NoCrash`, which compares the number of dumps before and
+after; use it in any test that drives the interface.
 
 ## Open
 

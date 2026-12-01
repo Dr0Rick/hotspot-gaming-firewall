@@ -85,6 +85,19 @@ function Stop-TestApp($app) {
 	Start-Sleep -Seconds 2
 }
 
+# an unhandled exception does not end the process: routine writes a dump and shows a dialog, so
+# a test that only asks whether the process is alive will not notice a crash
+$CrashDir = Join-Path ([Environment]::GetFolderPath('Desktop')) 'hotspotfw_crash'
+
+function Get-CrashCount {
+	return @(Get-ChildItem $CrashDir -Filter '*.dmp' -ErrorAction SilentlyContinue).Count
+}
+
+function Note-NoCrash([string]$name, [int]$before) {
+	$now = Get-CrashCount
+	Note $name ($now -eq $before) $(if ($now -ne $before) { "$($now - $before) new dump(s) in $CrashDir" })
+}
+
 function Complete-Test([string]$log) {
 	# anything the app wrote to its own error log is worth seeing
 	Get-ChildItem $WorkDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
