@@ -13,32 +13,40 @@ engine, the application model and most of the code are his work. See [Credits](#
 
 ## Status
 
-Early development. **It does not do its main job yet**: hotspot detection and per-network
-profiles are not written. What exists today is simplewall 3.8.5 with the safety changes below,
-so for now it behaves like a manual allowlist firewall that you switch on and off yourself.
+Early development. The core works in a basic form: mark a Wi-Fi network as a hotspot from the
+tray menu and, in automatic mode, filtering switches on while that network is connected and off
+otherwise. The window is still simplewall's; you tick the programs you want to allow in its
+application list. Presets, data usage, the new interface and the installer are not there yet.
 
 Done:
+
+- Three modes in the tray menu: automatic, gaming (always filter), normal (never filter).
+- A list of Wi-Fi networks registered as hotspots; automatic mode follows it. Covered by
+  `tests/modes.ps1`. Switching on a real Wi-Fi connect or disconnect has not been exercised yet.
+- Allowed programs keep working over IPv4 and IPv6 while everything else is blocked
+  (`tests/allowlist.ps1`).
 
 - Builds from this repository alone (simplewall's `routine` library is included in `routine/`).
 - Filters are temporary. They live in a dynamic WFP session, so they are removed when the app
   exits, crashes or the PC restarts. Nothing is persistent and nothing is installed at boot.
   Checked by `tests/failopen.ps1`: blocked while on, nothing left after the process is killed.
 - The app no longer touches other security settings: the prompt that could turn Windows
-  Firewall off, the Windows Update service "fix", and the extra process privileges are removed.
+  Firewall off, the Windows Update service "fix", the extra process privileges, the ACL
+  rewriting of WFP objects and the changes to system-wide WFP engine options are removed.
 - No network requests of its own. The self-updater is gone and the binary no longer links
   WinHTTP.
 - Own name, executable and WFP provider, so it does not interfere with an installed simplewall.
-- Reads the name of the connected Wi-Fi network and follows connects and disconnects (shown in
-  the tray tooltip). Nothing reacts to it yet, and this also still needs a runtime test.
+- Reads the name of the connected Wi-Fi network through WLAN notifications, without polling,
+  and shows it in the tray tooltip.
 
 Planned, roughly in this order:
 
-1. Handle the case where Windows refuses to give out the Wi-Fi name (Location access off)
-2. Profiles: normal, hotspot gaming, custom; assigned per network; automatic switching
+1. Custom profiles: more than one allowlist, assigned per network
+2. Handle the case where Windows refuses to give out the Wi-Fi name (Location access off)
 3. Application picker: installed apps, running processes, presets for Steam, EA App,
    Apex Legends and Easy Anti-Cheat
 4. Data usage: speed, session/day/month totals, per-app usage, monthly allowance and warning
-5. New dashboard and tray menu, dark and light theme
+5. New dashboard, dark and light theme
 6. Portable build and installer
 
 Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
@@ -100,8 +108,9 @@ nothing is blocked until it is running again.
   simplewall releases need a version of `routine` that has not been published, so they cannot
   be built from public sources.
 - Temporary filters only; no persistent or boot-time filters.
-- Removed: updater, Windows Firewall toggle, Windows Update fix, extra privileges, the
-  `-install` command line.
+- Removed: updater, Windows Firewall toggle, Windows Update fix, extra privileges, ACL
+  lock-down of WFP objects, WFP engine option changes, the `-install` command line.
+- Added: Wi-Fi network detection, modes, registered hotspots, test scripts.
 - Renamed, with its own GUIDs and settings folder.
 
 If you want a general-purpose firewall, use simplewall itself. This fork is being narrowed to

@@ -15,15 +15,26 @@ static VOID _app_netprofile_getkey (
 	_r_str_printf (buffer, buffer_length, L"Hotspot%d", index);
 }
 
+// a network name is whatever the access point sends, so it is never written
+// to the ini as text
+static PR_STRING _app_netprofile_encode (
+	_In_ PR_STRING name
+)
+{
+	return _r_str_fromhex ((PUCHAR)name->buffer, name->length, FALSE);
+}
+
 static LONG _app_netprofile_findhotspot (
 	_In_ PR_STRING name
 )
 {
 	WCHAR key[32];
+	PR_STRING encoded;
 	PR_STRING string;
 	LONG count;
-	BOOLEAN is_found;
+	LONG index = -1;
 
+	encoded = _app_netprofile_encode (name);
 	count = _r_config_getlong (L"HotspotCount", 0);
 
 	for (LONG i = 0; i < count; i++)
@@ -35,16 +46,18 @@ static LONG _app_netprofile_findhotspot (
 		if (!string)
 			continue;
 
-		// network names are case sensitive
-		is_found = _r_str_isequal (&string->sr, &name->sr, FALSE);
+		if (_r_str_isequal (&string->sr, &encoded->sr, TRUE))
+			index = i;
 
 		_r_obj_dereference (string);
 
-		if (is_found)
-			return i;
+		if (index != -1)
+			break;
 	}
 
-	return -1;
+	_r_obj_dereference (encoded);
+
+	return index;
 }
 
 static BOOLEAN _app_netprofile_ishotspotconnected ()
@@ -97,6 +110,7 @@ VOID _app_netprofile_sethotspot (
 )
 {
 	WCHAR key[32];
+	PR_STRING encoded;
 	PR_STRING last;
 	LONG count;
 	LONG index;
@@ -111,8 +125,12 @@ VOID _app_netprofile_sethotspot (
 
 		_app_netprofile_getkey (key, RTL_NUMBER_OF (key), count);
 
-		_r_config_setstring (key, name->buffer);
+		encoded = _app_netprofile_encode (name);
+
+		_r_config_setstring (key, encoded->buffer);
 		_r_config_setlong (L"HotspotCount", count + 1);
+
+		_r_obj_dereference (encoded);
 	}
 	else
 	{

@@ -80,6 +80,32 @@ back.
 On Windows 11 24H2 and later the query returns `ERROR_ACCESS_DENIED` when Location access is
 off. That is logged and the network is treated as unknown; a fallback is still to be written.
 
+## D10. No ACL lock-down on our WFP objects (2026-12-01)
+
+Upstream rewrites the security descriptors of its provider, sublayer and filters so that other
+programs cannot delete them, and undoes that before every change. Undoing it needs the
+take-ownership and security privileges. Those were removed under D7, after which filters could
+be installed but never removed while the app was running (`BUGS.md` B5). Instead of taking the
+privileges back, the lock-down is gone: it does not stop any other elevated program, and it was
+the only way to end up with filters that cannot be deleted.
+
+## D11. WFP engine options are read, never written (2026-12-01)
+
+Packet queuing, net-event keywords, IPsec monitoring and net-event collection are system-wide
+engine options. Changing them is outside what this app should touch, and `FwpmEngineSetOption0`
+fails with `FWP_E_DYNAMIC_SESSION_IN_PROGRESS` in a dynamic session anyway. The app checks
+whether net events are being collected (the default on current Windows) and subscribes if so.
+
+## D12. Modes and hotspots (2026-12-01)
+
+Three modes stored as `Mode`: 0 automatic, 1 gaming, 2 normal. Automatic turns filtering on when
+a connected Wi-Fi network is in the hotspot list. The list is `HotspotCount` plus `Hotspot<n>`
+keys holding the name hex-encoded: a network name is chosen by whoever runs the access point, so
+writing it as text would let a name with line breaks add settings to the ini.
+
+Requests that arrive while filters are being applied are not dropped: `netprofile.c` marks them
+pending and the filters thread posts a re-evaluation when it finishes.
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges

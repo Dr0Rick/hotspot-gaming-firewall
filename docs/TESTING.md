@@ -4,31 +4,36 @@ Filter changes need administrator rights, and there is no way to test them witho
 real network stack. The tests are written so the machine recovers by itself: filters are
 temporary, and every script kills the app in a `finally` block.
 
-## Fail-open test
-
-Checks the two properties everything else depends on: programs outside the allowlist are
-blocked while filtering is on, and nothing is left behind when the process dies.
+Run them from an elevated PowerShell after building:
 
 ```powershell
-# elevated PowerShell, after building
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\failopen.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\modes.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\allowlist.ps1
 ```
 
-It copies the exe to a temporary folder (portable mode, so your settings are not touched),
-starts it, turns filtering on, then:
+Each one copies the exe to a temporary folder and runs it in portable mode, so your own
+settings and hotspot list are not touched. Results are printed as PASS / FAIL / SKIP lines and
+written to `%TEMP%\hotspotfw-<name>.log`. Anything the app wrote to its own error log is
+appended as `LOG` lines.
 
-1. confirms WFP objects with this app's provider GUID exist
-2. confirms `curl.exe` cannot connect over IPv4, and over IPv6 if the network has it
-3. kills the process
-4. confirms no object with the provider GUID remains and `curl.exe` connects again
+Internet access is interrupted while filtering is on: about 15 seconds for `failopen`,
+30 for `modes`, 75 for `allowlist`.
 
-Internet access is interrupted for roughly 15 seconds while it runs. Results are printed and
-also written to `%TEMP%\hotspotfw-failopen.log`.
+| Script | Checks |
+|---|---|
+| `failopen.ps1` | a program outside the allowlist is blocked; after the process is killed no WFP object with our provider GUID is left and connectivity is back |
+| `modes.ps1` | automatic, gaming and normal mode switch filtering as expected; marking the connected Wi-Fi network as a hotspot turns filtering on in automatic mode and unmarking turns it off; the network name is stored hex-encoded |
+| `allowlist.ps1` | with filtering on for a minute, an allowed program keeps connecting over IPv4 and IPv6 while one outside the allowlist cannot |
+
+`modes.ps1` skips the hotspot part when no Wi-Fi network is connected. The IPv6 checks are
+skipped when the network has no IPv6.
 
 ## Manual checks
 
-- Hover the tray icon: the tooltip shows the connected Wi-Fi network name. Disconnect and
-  reconnect Wi-Fi and it should follow within a second or two.
+- Hover the tray icon: the tooltip shows the connected Wi-Fi network name.
+- Right-click the tray icon, tick `"<network>" is a hotspot`, leave the mode on automatic, then
+  disconnect and reconnect Wi-Fi: filtering should go off and come back.
 - `hotspotfw.exe -uninstall` while filtering is on asks for confirmation, then removes the
   filters.
 
@@ -42,7 +47,9 @@ netsh wfp show state file=state.xml   # elevated
 Select-String state.xml -Pattern 'cae1cbbe-a5b4-4786-a599-c958f33de7a1'
 ```
 
+If a mode change seems to do nothing, look at `hotspotfw_debug.log` next to the ini file.
+
 ## Not covered yet
 
-Sleep and resume, several adapters at once, VPN, automatic profile switching, and resource
-measurements. They are listed in `PROGRESS.md`.
+Real Wi-Fi connect and disconnect, sleep and resume, several adapters at once, VPN, and
+resource measurements. They are listed in `PROGRESS.md`.

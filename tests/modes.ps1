@@ -41,6 +41,7 @@ try {
 	Start-Sleep -Seconds 2
 
 	if ((Get-Setting 'HotspotCount') -eq '1') {
+		Note 'network name stored as hex only' ((Get-Setting 'Hotspot0') -match '^[0-9a-f]+$')
 		Note 'automatic, network registered as hotspot: filters on' (Wait-Filters $true)
 		Note 'automatic, hotspot: IPv4 blocked' (-not (Test-Web '-4'))
 

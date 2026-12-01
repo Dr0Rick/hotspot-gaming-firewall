@@ -5,7 +5,11 @@ are `file: function` because line numbers move. Status of each planned item is i
 
 Already changed from the inherited description below: the WFP session is dynamic and nothing is
 persistent or boot-time, the updater and the Windows Firewall / Windows Update / privilege code
-are gone, `-install` no longer exists, and the app has its own name and GUIDs.
+are gone, `security.c` no longer rewrites ACLs on WFP objects, engine options are only read,
+`-install` no longer exists, and the app has its own name and GUIDs. `netwatch.c` and
+`netprofile.c` exist: a WLAN notification posts `WM_NETWORKCHANGED`, the handler in `main.c`
+refreshes the name and calls `_app_netprofile_apply`, which compares the wanted state (mode and
+hotspot list) with the installed one and calls `_app_changefilters`.
 
 ## Inherited structure
 

@@ -13,8 +13,12 @@ function Note([string]$name, [bool]$ok, [string]$detail = '') {
 	$Results.Add(('{0,-4} {1} {2}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $detail).TrimEnd())
 }
 
+# www.microsoft.com times out now and then on one address family, which made
+# results flap; this host has been steady over both
+$ProbeHost = 'www.cloudflare.com'
+
 function Test-Web([string]$family) {
-	& curl.exe $family --silent --output NUL --max-time 6 https://www.microsoft.com/
+	& curl.exe $family --silent --output NUL --connect-timeout 5 --max-time 8 "https://$ProbeHost/"
 	$script:CurlExit = $LASTEXITCODE
 	return ($LASTEXITCODE -eq 0)
 }

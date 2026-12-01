@@ -8,8 +8,8 @@ Updated 2026-12-01.
 |---|---|---|
 | 0 | Find a buildable base, build and run the original | done 2026-12-01 |
 | 1 | Safety baseline: own identity and GUIDs, dynamic session, remove system-security features, recovery command | done 2026-12-01, fail-open verified |
-| 2 | Network detection: SSID, interface notifications, resume | code done, runtime check pending |
-| 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | next |
+| 2 | Network detection: SSID, interface notifications, resume | done; real connect/disconnect not exercised yet |
+| 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | modes and hotspot list done and tested; custom profiles next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | todo |
 | 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | todo |
 | 6 | Interface: dashboard, application list, usage, settings, dark/light | todo |
@@ -36,25 +36,43 @@ Updated 2026-12-01.
   WLAN notifications and shows it in the tray tooltip; re-read on resume. Nothing acts on it yet.
 - `tests/failopen.ps1` and `TESTING.md`.
 
+- Milestone 3, first part (976 KB): `netprofile.c` with automatic / gaming / normal modes and a
+  hotspot list, tray menu items for both, ACL lock-down and engine option changes removed.
+
 ## Verified at runtime
 
-2026-12-01, `tests/failopen.ps1`, elevated, Windows 11 26200, network with IPv4 and IPv6:
+2026-12-01, elevated, Windows 11 26200, Wi-Fi network with IPv4 and IPv6. All three scripts pass.
 
-- filters installed (338 objects under our provider)
-- `curl.exe` (not on the allowlist) blocked over IPv4 and IPv6
-- after `Stop-Process -Force`: no provider objects left, IPv4 reachable again
+- `tests/failopen.ps1`: filters installed (338 objects under our provider); a program outside
+  the allowlist is blocked; after `Stop-Process -Force` no provider objects are left and
+  connectivity is back.
+- `tests/modes.ps1`: automatic with an unregistered network leaves filters off; gaming turns
+  them on; normal removes them; marking the connected network as a hotspot turns them on in
+  automatic mode and unmarking removes them; the name is stored as hex.
+- `tests/allowlist.ps1`: with filtering on for 60 s an allowed program connects over IPv4 and
+  IPv6 the whole time (so DNS works too) and a program outside the allowlist cannot connect.
 
-## Pending verification (needs an elevated run)
+## Pending verification
 
-1. An allowed program can still connect while filtering is on.
-2. Tray tooltip follows Wi-Fi connect and disconnect.
-3. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
+1. A real Wi-Fi change: connect to and leave a registered network, sleep and resume.
+2. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
+3. Idle CPU over 60 s, and memory when minimized to the tray.
 
 ## Left over from milestone 1
 
 - Settings dialog still has handlers for the removed boot-time option (`IDC_INSTALLBOOTTIMEFILTERS_CHK`
   in `main.c`); they go away with the settings rewrite in milestone 6.
 - Private-range permits in `_wfp_create2filters` (`BUGS.md` B3).
+- The app still adds itself to the allowlist on first run (`_app_profile_load_fallback`); it
+  makes no connections, so that entry should go.
+
+## Milestone 3, remaining
+
+- Custom profiles: more than one allowlist, assignable per network. `ITEM_APP` already has an
+  unused `profile` field that is saved to `profile.xml`; look at that first.
+- Default behaviour for networks that are not registered (currently always normal).
+- List and remove registered hotspots in settings (needs the names decoded from hex).
+- Fallback when Windows will not give out the Wi-Fi name.
 - About dialog text and donation links still describe upstream; reword to credit it explicitly.
 - `bin/i18n` and `bin/simplewall.lng` are upstream translations and are no longer loaded.
 

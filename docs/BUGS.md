@@ -17,6 +17,22 @@
 - Location: `routine/src/rapp.c: _r_update_install` and the download thread.
 - Fix: feature compiled out (`DECISIONS.md` D3). Verified in the binary.
 
+### B5. Filters could be installed but not removed while running (2026-12-01)
+
+- Symptom: switching to normal mode left filters in place; only killing the process removed
+  them. App log: `FwpmFilterSetSecurityInfoByKey0` and the provider/sublayer equivalents
+  returning `0x5` (access denied).
+- Root cause: the upstream ACL lock-down needs take-ownership and security privileges to undo,
+  and those privileges had been removed. A regression introduced by this fork.
+- Fix: lock-down removed (`DECISIONS.md` D10). Verified by `tests/modes.ps1`.
+- Why the first test missed it: `failopen.ps1` only removed filters by killing the process,
+  which works regardless of ACLs. Every removal path needs its own test.
+
+### B6. Wi-Fi name could be freed while the tray tooltip read it (2026-12-01)
+
+The tooltip is refreshed from the filters thread as well as the UI thread. Fixed with a lock and
+a referenced string in `netwatch.c`.
+
 ## Open
 
 ### B3. Upstream permits all private-range traffic at top weight
@@ -39,3 +55,8 @@ but wider than the hotspot profile should be. Resolve in milestone 1.
 - MSBuild at the base commit uses toolset v143; forcing v145 also works and changes the size by
   about 20 KB.
 - Console output on this machine is code page 932: avoid non-ASCII characters in script output.
+- Do not probe connectivity with `www.microsoft.com`: it times out now and then on one address
+  family with no firewall involved, which looked like an IPv6 bug for a while. Its connect-test
+  host has no valid HTTPS certificate either. The tests use `www.cloudflare.com`.
+- The app writes its own errors to `hotspotfw_debug.log` next to the ini; the test scripts print
+  it. Read it first when a filter change silently does nothing.

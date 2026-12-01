@@ -28,12 +28,15 @@ try {
 	if ($hadV6) { Note 'allowed program connects over IPv6' (Test-Web '-6') "(curl exit $CurlExit)" }
 	else { $Results.Add('SKIP allowed program over IPv6 (no IPv6 connectivity on this network)') }
 
-	Note 'program outside the allowlist is blocked' (-not (Test-Tcp 'www.microsoft.com'))
+	Note 'program outside the allowlist is blocked' (-not (Test-Tcp $ProbeHost))
 
-	# keep it on for a while: address and router lifetimes must survive
-	Start-Sleep -Seconds 20
-	Note 'allowed program still connects over IPv4 after 20 s' (Test-Web '-4') "(curl exit $CurlExit)"
-	if ($hadV6) { Note 'allowed program still connects over IPv6 after 20 s' (Test-Web '-6') "(curl exit $CurlExit)" }
+	# keep it on for a while: the router has to be able to find this pc again
+	# once its neighbour entry goes stale
+	foreach ($elapsed in 20, 40, 60) {
+		Start-Sleep -Seconds 17
+		Note "allowed program connects over IPv4 after $elapsed s" (Test-Web '-4') "(curl exit $CurlExit)"
+		if ($hadV6) { Note "allowed program connects over IPv6 after $elapsed s" (Test-Web '-6') "(curl exit $CurlExit)" }
+	}
 }
 finally {
 	Stop-TestApp $app
