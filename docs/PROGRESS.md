@@ -10,7 +10,7 @@ Updated 2026-12-01.
 | 1 | Safety baseline: own identity and GUIDs, dynamic session, remove system-security features, recovery command | done 2026-12-01, fail-open verified |
 | 2 | Network detection: SSID, interface notifications, resume | done; real connect/disconnect not exercised yet |
 | 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | modes and hotspot list done and tested; custom profiles next |
-| 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | todo |
+| 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | Apex preset done and tested; the rest todo |
 | 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | todo |
 | 6 | Interface: dashboard, application list, usage, settings, dark/light | dashboard done and tested; usage and settings pages todo |
 | 7 | Tray menu and background operation | todo |
@@ -44,6 +44,15 @@ Updated 2026-12-01.
   network access; light, dark and high-contrast colours; per-monitor DPI. The old window opens
   only through Advanced.
 
+- Milestone 4, first part (1,006,592 bytes): `preset.c` and `preset.h`, the Apex Legends
+  preset. It reads the install locations out of the registry (`DECISIONS.md` D14), keeps only
+  the files that are on disk, and adds them to the allowlist enabled. "Add app" on the
+  dashboard is now a two-item menu, "Apex Legends and its launchers" and "Choose a program"
+  (`IDM_DASH_ADD_PRESET`, `IDM_DASH_ADD_BROWSE`); both are plain window commands, so a test
+  can post them without the menu. Before adding anything it lists what it found and says that
+  the launcher downloads game updates over the same connection, so those downloads cannot be
+  kept off the hotspot.
+
 ## Verified at runtime
 
 2026-12-01, elevated, Windows 11 26200, Wi-Fi network with IPv4 and IPv6. All four scripts pass
@@ -63,6 +72,18 @@ against the build with the dashboard.
 - `tests/allowlist.ps1`: with filtering on for 60 s an allowed program connects over IPv4 and
   IPv6 the whole time (so DNS works too) and a program outside the allowlist cannot connect.
 
+Second PC, 2026-12-01, elevated, Windows 11 26300, Wi-Fi with IPv4 only (no IPv6, so those
+checks are skipped). This one has Apex Legends installed through the EA app. Build is
+1,006,592 bytes, 0 errors, 0 warnings. All five scripts pass.
+
+- `tests/preset.ps1`: the six paths the registry gives (listed under "Pending verification")
+  are all on the allowlist after picking the preset, nothing else from those folders is, a
+  second run reports there was nothing left to add, and filtering stays off throughout.
+- `dashboard`, `failopen` (338 provider objects, gone after the kill), `modes` and `allowlist`
+  pass here as well. On the first `allowlist` run the first request after the filters went on
+  timed out and so did the one right after the kill; both passed on a rerun with no change in
+  between, so the network was the cause, not the filters.
+
 ## Pending verification
 
 1. A real Wi-Fi change: connect to and leave a registered network, sleep and resume.
@@ -70,8 +91,21 @@ against the build with the dashboard.
 3. Idle CPU over 60 s, and memory when minimized to the tray.
 4. Dashboard: Add app through the file dialog, keyboard-only use, moving between monitors with
    different scaling, 100 and 200 percent, high contrast.
-5. Game presets on a PC that has Steam or EA App, Apex Legends and Easy Anti-Cheat installed
-   (none of them is on the development machine).
+5. The Apex preset against a real game session. What it finds on the PC that has the game
+   (2026-12-01) and puts on the allowlist:
+
+   ```
+   C:\Program Files\EA Games\Apex\r5apex_dx12.exe
+   C:\Program Files\EA Games\Apex\EAAntiCheat.GameServiceLauncher.exe
+   C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe
+   C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EALauncher.exe
+   C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EABackgroundService.exe
+   C:\Program Files (x86)\EasyAntiCheat_EOS\EasyAntiCheat_EOS.exe
+   ```
+
+   Still unseen: a Steam copy of the game and the `libraryfolders.vdf` walk (Steam is
+   installed here but holds no games), and whether Apex actually plays with only these
+   allowed.
 
 ## Left over from milestone 1
 

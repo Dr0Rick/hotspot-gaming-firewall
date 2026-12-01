@@ -14,8 +14,8 @@ engine, the application model and most of the code are his work. See [Credits](#
 ## Status
 
 Early development, but the core works: mark a Wi-Fi network as a hotspot and, in automatic
-mode, filtering switches on while that network is connected and off otherwise. Game presets,
-data usage figures and the installer are not there yet.
+mode, filtering switches on while that network is connected and off otherwise. Data usage
+figures and the installer are not there yet.
 
 Done:
 
@@ -28,6 +28,11 @@ Done:
   `tests/modes.ps1`. Switching on a real Wi-Fi connect or disconnect has not been exercised yet.
 - Allowed programs keep working over IPv4 and IPv6 while everything else is blocked
   (`tests/allowlist.ps1`).
+- Add app offers an Apex Legends preset: it finds the game, the EA app, Steam if the game came
+  from there, and Easy Anti-Cheat, shows what it found and allows those files. It says plainly
+  that the launcher downloads updates over the same connection, so those downloads cannot be
+  kept off the hotspot. Covered by `tests/preset.ps1`; playing a match on a hotspot has not
+  been tried yet.
 
 - Builds from this repository alone (simplewall's `routine` library is included in `routine/`).
 - Filters are temporary. They live in a dynamic WFP session, so they are removed when the app
@@ -46,8 +51,8 @@ Planned, roughly in this order:
 
 1. Custom profiles: more than one allowlist, assigned per network
 2. Handle the case where Windows refuses to give out the Wi-Fi name (Location access off)
-3. Application picker: installed apps, running processes, presets for Steam, EA App,
-   Apex Legends and Easy Anti-Cheat
+3. Application picker: installed apps and running processes to choose from, instead of only a
+   file dialog
 4. Data usage: speed, session/day/month totals, per-app usage, monthly allowance and warning
 5. Settings page, own icon
 6. Portable build and installer

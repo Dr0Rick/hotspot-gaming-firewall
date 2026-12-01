@@ -28,6 +28,7 @@ Internet access is interrupted while filtering is on: about 15 seconds for `fail
 | `allowlist.ps1` | with filtering on for a minute, an allowed program keeps connecting over IPv4 and IPv6 while one outside the allowlist cannot |
 
 | `dashboard.ps1` | the dashboard is the only window at start; allowed apps are listed; Remove takes one off the list; Advanced opens the old window. Filtering stays off, so nothing is interrupted |
+| `preset.ps1` | resolves the Apex, Steam, EA app and Easy Anti-Cheat paths from the registry the same way `preset.c` does, then runs the app, picks the Apex preset from Add app and checks that exactly those files ended up on the allowlist and that a second run has nothing left to add. Cuts nothing: the preset does not turn filtering on. Without an elevated shell it prints the list and skips the app part |
 
 `screenshot.ps1` is not a test: it saves pictures of the dashboard (light and dark, filtering
 off and on, empty list) to `%TEMP%\hotspotfw-shots` so a change can be looked at. The pictures
@@ -43,6 +44,10 @@ skipped when the network has no IPv6.
   filtering should go off and come back.
 - Add app: pick a program, check it appears in the list, and that it can connect while
   filtering is on.
+- Add app - Apex Legends and its launchers: the list in the confirmation matches what
+  `tests/preset.ps1` prints, the entries appear on the dashboard afterwards, and a second run
+  says everything is already allowed. Then, on a hotspot with filtering on, the game signs in
+  and a match can be played.
 - Use the window with the keyboard only: Tab through every control, Space or Enter to press,
   Esc to close.
 - `hotspotfw.exe -uninstall` while filtering is on asks for confirmation, then removes the

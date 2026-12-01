@@ -21,6 +21,9 @@
     <ClCompile Include="src\wfp.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\preset.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\profile.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -99,6 +102,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\wfp.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\preset.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\profile.h">

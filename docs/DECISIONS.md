@@ -126,6 +126,34 @@ tray icon, the message handlers and the application list code, and opens only th
 - Colours are a fixed light and dark set with a fixed accent pair so contrast is known; high
   contrast mode uses system colours.
 
+## D14. The Apex preset reads the registry and trusts only the disk (2026-12-01)
+
+`preset.c` resolves install locations from the values the installers actually write, then keeps
+only the paths that exist as files right now. Nothing is hardcoded to `C:\Program Files` and
+nothing is added that is not on disk, so a wrong guess shows up as a missing entry instead of a
+filter for a file that was never there.
+
+- Apex: `HKLM\SOFTWARE\Respawn\Apex` value `Install Dir`.
+- Steam: `HKLM\SOFTWARE\WOW6432Node\Valve\Steam` value `InstallPath`, else
+  `HKCU\Software\Valve\Steam` value `SteamPath`; other libraries from the `"path"` values of
+  `steamapps\libraryfolders.vdf`, which escapes its backslashes.
+- EA app: `HKLM\SOFTWARE\Electronic Arts\EA Desktop` values `DesktopAppPath`,
+  `LauncherAppPath`, `ClientPath` and `InstallLocation`.
+- Easy Anti-Cheat: the `ImagePath` of the `EasyAntiCheat_EOS` service, and of the older
+  `EasyAntiCheat` service; the value is quoted and may start with `\??\`.
+
+What was found on the first PC that has the game (2026-12-01): the EA install ships only
+`r5apex_dx12.exe`, not the `r5apex.exe` of older builds, and the anti-cheat is the EOS one,
+`EasyAntiCheat_EOS`, plus `EAAntiCheat.GameServiceLauncher.exe` inside the game folder. Both
+old names are still looked for, since an older install or another PC may have them.
+
+Steam itself is only allowed when a Steam copy of the game was found. The EA app is allowed
+whenever it is installed, because both copies of Apex sign in through it.
+
+The preset cannot promise that updates stay off the hotspot: the launcher signs in and
+downloads over the same connection, and telling them apart would need packet inspection, which
+this app does not do. The confirmation says so in plain words instead.
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges

@@ -97,9 +97,15 @@ dashboard.c (main window) <-- netprofile, usage, apps_table
 | `wfp.c` (changed) | dynamic session, non-persistent filters, no boot-time group, strict local permits |
 | `netwatch.c` (new) | current SSID per Wi-Fi adapter, interface change notifications, resume handling |
 | `netprofile.c` (new) | profiles (normal, gaming, custom), SSID to profile map, automatic/manual mode, apply |
-| `presets.c` (new) | locate Steam, EA App, Apex Legends, Easy Anti-Cheat; game presets |
+| `preset.c` (new) | locate Apex Legends, Steam, the EA app and Easy Anti-Cheat from the registry; add them to the allowlist |
 | `usage.c` (new) | speed, session/day/month totals, per-app usage, limits, local storage |
 | `dashboard.c` (new) | dashboard, application list, usage and settings pages |
+
+`preset.c` has three entry points: `_app_preset_scanapex` returns a list of `ITEM_PRESET`
+(path plus a static label) for what is installed, or `NULL`; `_app_preset_format` turns that
+list into the text shown in the confirmation; `_app_preset_add` calls `_app_addapplication`
+for each entry, enables it, refreshes the old listview and applies the filters once at the end.
+The dashboard calls all three from `_dash_command_preset`.
 
 Removed or disabled: updater (done), Windows Firewall toggle, Windows Update "fix", boot-time and
 persistent filters, privilege and priority elevation, popups for every blocked packet, rules

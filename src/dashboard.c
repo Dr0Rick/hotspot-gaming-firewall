@@ -739,7 +739,7 @@ static VOID _dash_applytheme (
 	_r_theme_setdarkmode (GetDlgItem (hwnd, IDC_DASH_APPS), dash.theme.is_dark);
 }
 
-static VOID _dash_command_add (
+static VOID _dash_command_browse (
 	_In_ HWND hwnd
 )
 {
@@ -789,6 +789,92 @@ static VOID _dash_command_add (
 
 	_dash_loadapps (hwnd);
 	_dash_refresh (hwnd);
+}
+
+static VOID _dash_command_preset (
+	_In_ HWND hwnd
+)
+{
+	PR_LIST list;
+	PR_STRING found;
+	PR_STRING content;
+	HWND hmain;
+	ULONG_PTR count;
+
+	list = _app_preset_scanapex ();
+
+	if (!list)
+	{
+		_r_show_message (
+			hwnd,
+			MB_OK | MB_ICONINFORMATION,
+			L"Apex Legends",
+			L"Apex Legends was not found on this PC.\r\n\r\nInstall the game first, or use \"Choose a program\" to pick the files yourself."
+		);
+
+		return;
+	}
+
+	found = _app_preset_format (list);
+
+	// the launcher signs in and downloads over the same connection, so this cannot promise
+	// that updates stay off the hotspot
+	content = _r_format_string (
+		L"Allow these on a hotspot?\r\n\r\n%s\r\nThe launcher also downloads game updates, and there is no way to allow the sign-in without allowing those downloads.",
+		_r_obj_getstringordefault (found, L"")
+	);
+
+	if (_r_show_message (hwnd, MB_OKCANCEL | MB_ICONINFORMATION, L"Apex Legends", _r_obj_getstringordefault (content, L"")) == IDOK)
+	{
+		hmain = _r_app_gethwnd ();
+		count = _app_preset_add (hmain, list);
+
+		if (!count)
+			_r_show_message (hwnd, MB_OK | MB_ICONINFORMATION, L"Apex Legends", L"Everything the preset found is already allowed.");
+	}
+
+	if (content)
+		_r_obj_dereference (content);
+
+	if (found)
+		_r_obj_dereference (found);
+
+	_r_obj_dereference (list);
+
+	_dash_loadapps (hwnd);
+	_dash_refresh (hwnd);
+}
+
+static VOID _dash_command_add (
+	_In_ HWND hwnd
+)
+{
+	RECT rc;
+	POINT pt;
+	HMENU hmenu;
+
+	hmenu = CreatePopupMenu ();
+
+	if (!hmenu)
+		return;
+
+	_r_menu_additem (hmenu, IDM_DASH_ADD_PRESET, L"Apex Legends and its launchers");
+	_r_menu_additem (hmenu, IDM_DASH_ADD_BROWSE, L"Choose a program\u2026");
+
+	if (GetWindowRect (GetDlgItem (hwnd, IDC_DASH_ADD), &rc))
+	{
+		pt.x = rc.left;
+		pt.y = rc.bottom;
+	}
+	else
+	{
+		GetCursorPos (&pt);
+	}
+
+	// handled by the window, so the items can be reached without the menu
+	_r_menu_popup (hmenu, hwnd, &pt, TRUE);
+
+	DestroyMenu (hmenu);
 }
 
 static VOID _dash_command_remove (
@@ -1131,6 +1217,18 @@ static INT_PTR CALLBACK DashboardProc (
 				case IDC_DASH_ADD:
 				{
 					_dash_command_add (hwnd);
+					break;
+				}
+
+				case IDM_DASH_ADD_PRESET:
+				{
+					_dash_command_preset (hwnd);
+					break;
+				}
+
+				case IDM_DASH_ADD_BROWSE:
+				{
+					_dash_command_browse (hwnd);
 					break;
 				}
 
