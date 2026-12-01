@@ -225,7 +225,6 @@ BOOLEAN _wfp_initialize (
 	FWPM_PROVIDER0 provider;
 	FWPM_SUBLAYER0 sublayer;
 	FWP_VALUE0* fwp_query = NULL;
-	FWP_VALUE0 val;
 	BOOLEAN is_success = TRUE; // already initialized
 	BOOLEAN is_providerexist;
 	BOOLEAN is_sublayerexist;
@@ -319,78 +318,21 @@ BOOLEAN _wfp_initialize (
 		}
 	}
 
-	// set provider security information
-	_app_setprovidersecurity (engine_handle, &GUID_WfpProvider, TRUE);
-
-	// set sublayer security information
-	_app_setsublayersecurity (engine_handle, &GUID_WfpSublayer, TRUE);
-
-	// dropped packets logging (win7+)
+	// dropped packets logging: engine options are system-wide and cannot be
+	// changed from a dynamic session, so only use net events if they are on
 	if (!config.is_neteventset)
 	{
-		// query net events state
-		config.is_neteventenabled = FALSE;
-
 		status = FwpmEngineGetOption0 (engine_handle, FWPM_ENGINE_COLLECT_NET_EVENTS, &fwp_query);
 
 		if (status == ERROR_SUCCESS && fwp_query)
 		{
-			config.is_neteventenabled = (fwp_query->type == FWP_UINT32) && (!!fwp_query->uint32);
+			config.is_neteventset = (fwp_query->type == FWP_UINT32) && (!!fwp_query->uint32);
 
 			FwpmFreeMemory0 ((PVOID_PTR)&fwp_query);
 		}
 
-		// enable net events (if it is disabled)
-		if (config.is_neteventenabled)
-		{
-			config.is_neteventset = TRUE;
-		}
-		else
-		{
-			RtlZeroMemory (&val, sizeof (val));
-
-			val.type = FWP_UINT32;
-			val.uint32 = TRUE;
-
-			status = FwpmEngineSetOption0 (engine_handle, FWPM_ENGINE_COLLECT_NET_EVENTS, &val);
-
-			if (status != ERROR_SUCCESS)
-			{
-				_r_log (LOG_LEVEL_ERROR, NULL, L"FwpmEngineSetOption0", status, L"FWPM_ENGINE_COLLECT_NET_EVENTS");
-			}
-			else
-			{
-				config.is_neteventset = TRUE;
-			}
-		}
-
 		if (config.is_neteventset)
-		{
-			_wfp_logsetoption (engine_handle);
-
 			_wfp_logsubscribe (hwnd, engine_handle);
-		}
-	}
-
-	// packet queuing (win8+)
-	if (_r_sys_isosversiongreaterorequal (WINDOWS_8))
-	{
-		if (_r_config_getboolean (L"IsPacketQueuingEnabled", TRUE))
-		{
-			// Enables inbound or forward packet queuing independently.
-			// when enabled, the system is able to evenly distribute cpu load
-			// to multiple cpus for site-to-site ipsec tunnel scenarios.
-
-			RtlZeroMemory (&val, sizeof (val));
-
-			val.type = FWP_UINT32;
-			val.uint32 = FWPM_ENGINE_OPTION_PACKET_QUEUE_INBOUND | FWPM_ENGINE_OPTION_PACKET_QUEUE_FORWARD;
-
-			status = FwpmEngineSetOption0 (engine_handle, FWPM_ENGINE_PACKET_QUEUING, &val);
-
-			if (status != ERROR_SUCCESS)
-				_r_log (LOG_LEVEL_WARNING, NULL, L"FwpmEngineSetOption0", status, L"FWPM_ENGINE_PACKET_QUEUING");
-		}
 	}
 
 CleanupExit:
@@ -408,7 +350,6 @@ VOID _wfp_uninitialize (
 	PR_ARRAY callouts;
 	PR_STRING string;
 	LPGUID guid;
-	FWP_VALUE0 val;
 	BOOLEAN is_intransact;
 	ULONG status;
 
@@ -418,35 +359,9 @@ VOID _wfp_uninitialize (
 	if (config.is_neteventset)
 		_wfp_logunsubscribe (engine_handle);
 
-	if (!config.is_neteventenabled && config.is_neteventset)
-	{
-		RtlZeroMemory (&val, sizeof (val));
-
-		val.type = FWP_UINT32;
-		val.uint32 = FALSE;
-
-		status = FwpmEngineSetOption0 (engine_handle, FWPM_ENGINE_COLLECT_NET_EVENTS, &val);
-
-		if (status == ERROR_SUCCESS)
-			config.is_neteventset = FALSE;
-	}
-
 	if (is_full)
 	{
-		_app_setprovidersecurity (engine_handle, &GUID_WfpProvider, FALSE);
-		_app_setsublayersecurity (engine_handle, &GUID_WfpSublayer, FALSE);
-
 		status = _wfp_dumpcallouts (engine_handle, &GUID_WfpProvider, &callouts);
-
-		if (callouts)
-		{
-			for (ULONG_PTR i = 0; i < _r_obj_getarraysize (callouts); i++)
-			{
-				guid = _r_obj_getarrayitem (callouts, i);
-
-				_app_setcalloutsecurity (engine_handle, guid, FALSE);
-			}
-		}
 
 		is_intransact = _wfp_transact_start (engine_handle, DBG_ARG);
 
@@ -507,26 +422,11 @@ VOID _wfp_installfilters (
 	BOOLEAN is_intransact;
 	ULONG status;
 
-	// set security information
-	_app_setprovidersecurity (engine_handle, &GUID_WfpProvider, FALSE);
-	_app_setsublayersecurity (engine_handle, &GUID_WfpSublayer, FALSE);
-
 	_wfp_clearfilter_ids ();
 
 	_r_queuedlock_acquireshared (&lock_transaction);
 
 	status = _wfp_dumpfilters (engine_handle, &GUID_WfpProvider, &guids);
-
-	// restore filters security
-	if (status == ERROR_SUCCESS)
-	{
-		for (ULONG_PTR i = 0; i < _r_obj_getarraysize (guids); i++)
-		{
-			guid = _r_obj_getarrayitem (guids, i);
-
-			_app_setfiltersecurity (engine_handle, guid, FALSE, DBG_ARG);
-		}
-	}
 
 	is_intransact = _wfp_transact_start (engine_handle, DBG_ARG);
 
@@ -599,18 +499,10 @@ VOID _wfp_installfilters (
 
 	if (status == ERROR_SUCCESS)
 	{
-		for (ULONG_PTR i = 0; i < _r_obj_getarraysize (guids); i++)
-		{
-			guid = _r_obj_getarrayitem (guids, i);
-
-			_app_setfiltersecurity (engine_handle, guid, TRUE, DBG_ARG);
-		}
 
 		_r_obj_dereference (guids);
 	}
 
-	_app_setprovidersecurity (engine_handle, &GUID_WfpProvider, TRUE);
-	_app_setsublayersecurity (engine_handle, &GUID_WfpSublayer, TRUE);
 
 	_r_queuedlock_releaseshared (&lock_transaction);
 
@@ -926,13 +818,6 @@ VOID _wfp_destroyfilters_array (
 	is_enabled = _app_initinterfacestate (_r_app_gethwnd (), FALSE);
 
 	_r_queuedlock_acquireshared (&lock_transaction);
-
-	for (ULONG_PTR i = 0; i < _r_obj_getarraysize (guids); i++)
-	{
-		guid = _r_obj_getarrayitem (guids, i);
-
-		_app_setfiltersecurity (engine_handle, guid, FALSE, DBG_ARG_VAR);
-	}
 
 	is_intransact = _wfp_transact_start (engine_handle, DBG_ARG_VAR);
 
@@ -1406,13 +1291,6 @@ BOOLEAN _wfp_create4filters (
 			}
 		}
 
-		for (ULONG_PTR i = 0; i < _r_obj_getarraysize (guids); i++)
-		{
-			guid = _r_obj_getarrayitem (guids, i);
-
-			_app_setfiltersecurity (engine_handle, guid, FALSE, DBG_ARG_VAR);
-		}
-
 		_r_queuedlock_acquireshared (&lock_transaction);
 
 		is_intransact = !_wfp_transact_start (engine_handle, DBG_ARG_VAR);
@@ -1559,21 +1437,6 @@ BOOLEAN _wfp_create4filters (
 	{
 		_wfp_transact_commit (engine_handle, DBG_ARG_VAR);
 
-		for (ULONG_PTR i = 0; i < _r_obj_getlistsize (rules); i++)
-		{
-			ptr_rule = _r_obj_getlistitem (rules, i);
-
-			if (ptr_rule && ptr_rule->is_enabled)
-			{
-				for (ULONG_PTR j = 0; j < _r_obj_getarraysize (ptr_rule->guids); j++)
-				{
-					guid = _r_obj_getarrayitem (ptr_rule->guids, j);
-
-					_app_setfiltersecurity (engine_handle, guid, TRUE, DBG_ARG_VAR);
-				}
-			}
-		}
-
 		_r_queuedlock_releaseshared (&lock_transaction);
 	}
 
@@ -1623,13 +1486,6 @@ BOOLEAN _wfp_create3filters (
 			}
 		}
 
-		for (ULONG_PTR i = 0; i < _r_obj_getarraysize (guids); i++)
-		{
-			guid = _r_obj_getarrayitem (guids, i);
-
-			_app_setfiltersecurity (engine_handle, guid, FALSE, DBG_ARG_VAR);
-		}
-
 		_r_queuedlock_acquireshared (&lock_transaction);
 
 		is_intransact = !_wfp_transact_start (engine_handle, DBG_ARG_VAR);
@@ -1674,21 +1530,6 @@ BOOLEAN _wfp_create3filters (
 	if (!is_intransact)
 	{
 		_wfp_transact_commit (engine_handle, DBG_ARG_VAR);
-
-		for (ULONG_PTR i = 0; i < _r_obj_getlistsize (rules); i++)
-		{
-			ptr_app = _r_obj_getlistitem (rules, i);
-
-			if (ptr_app)
-			{
-				for (ULONG_PTR j = 0; j < _r_obj_getarraysize (ptr_app->guids); j++)
-				{
-					guid = _r_obj_getarrayitem (ptr_app->guids, j);
-
-					_app_setfiltersecurity (engine_handle, guid, TRUE, DBG_ARG_VAR);
-				}
-			}
-		}
 
 		_r_queuedlock_releaseshared (&lock_transaction);
 	}
@@ -1754,16 +1595,6 @@ BOOLEAN _wfp_create2filters (
 
 	if (!is_intransact)
 	{
-		if (!_r_obj_isempty (filter_ids))
-		{
-			for (ULONG_PTR i = 0; i < _r_obj_getarraysize (filter_ids); i++)
-			{
-				guid = _r_obj_getarrayitem (filter_ids, i);
-
-				_app_setfiltersecurity (engine_handle, guid, FALSE, DBG_ARG_VAR);
-			}
-		}
-
 		_r_queuedlock_acquireshared (&lock_transaction);
 
 		is_intransact = !_wfp_transact_start (engine_handle, DBG_ARG_VAR);
@@ -2228,13 +2059,6 @@ BOOLEAN _wfp_create2filters (
 	{
 		_wfp_transact_commit (engine_handle, DBG_ARG_VAR);
 
-		for (ULONG_PTR i = 0; i < _r_obj_getarraysize (filter_ids); i++)
-		{
-			guid = _r_obj_getarrayitem (filter_ids, i);
-
-			_app_setfiltersecurity (engine_handle, guid, TRUE, DBG_ARG_VAR);
-		}
-
 		_r_queuedlock_releaseshared (&lock_transaction);
 	}
 
@@ -2383,11 +2207,13 @@ VOID NTAPI _wfp_applythread (
 {
 	PITEM_CONTEXT context;
 	HANDLE engine_handle;
+	HWND hwnd;
 	LONG dpi_value;
 
 	_r_queuedlock_acquireshared (&lock_apply);
 
 	context = (PITEM_CONTEXT)arglist;
+	hwnd = context->hwnd;
 	engine_handle = _wfp_getenginehandle ();
 
 	// dropped packets logging (win7+)
@@ -2416,9 +2242,11 @@ VOID NTAPI _wfp_applythread (
 
 	_r_freelist_deleteitem (&context_free_list, context);
 
-	_app_profile_save (context->hwnd);
+	_app_profile_save (hwnd);
 
 	_r_queuedlock_releaseshared (&lock_apply);
+
+	_app_netprofile_onapplied (hwnd);
 }
 
 _Success_ (NT_SUCCESS (return))

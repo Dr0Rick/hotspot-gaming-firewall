@@ -91,10 +91,6 @@ VOID _wfp_logunsubscribe (
 	_In_ HANDLE engine_handle
 );
 
-VOID _wfp_logsetoption (
-	_In_ HANDLE engine_handle
-);
-
 VOID CALLBACK _wfp_logcallback (
 	_In_ PITEM_LOG_CALLBACK log
 );

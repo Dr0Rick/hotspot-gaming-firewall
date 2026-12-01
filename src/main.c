@@ -1641,14 +1641,7 @@ INT_PTR CALLBACK SettingsProc (
 
 				case IDC_EXCLUDECLASSIFYALLOW_CHK:
 				{
-					HANDLE hengine;
-
 					_r_config_setboolean (L"IsExcludeClassifyAllow", _r_ctrl_isbuttonchecked (hwnd, ctrl_id));
-
-					hengine = _wfp_getenginehandle ();
-
-					_wfp_logsetoption (hengine);
-
 					break;
 				}
 
@@ -2062,6 +2055,8 @@ INT_PTR CALLBACK DlgProc (
 			_app_netwatch_initialize (hwnd);
 			_app_netwatch_refresh ();
 
+			_app_netprofile_apply (hwnd);
+
 			// initialize tab
 			_app_settab_id (hwnd, _r_config_getlong (L"CurrentTab", IDC_APPS_PROFILE));
 
@@ -2232,6 +2227,8 @@ INT_PTR CALLBACK DlgProc (
 		{
 			_app_netwatch_refresh ();
 			_app_settrayicon (hwnd, _wfp_getinstalltype ());
+
+			_app_netprofile_apply (hwnd);
 
 			break;
 		}
@@ -3430,14 +3427,38 @@ INT_PTR CALLBACK DlgProc (
 
 				case IDM_TRAY_START:
 				{
-					BOOLEAN is_filtersinstalled;
-
 					if (_wfp_isfiltersapplying ())
 						break;
 
-					is_filtersinstalled = !_wfp_isfiltersinstalled ();
+					_app_netprofile_setmode (hwnd, _wfp_isfiltersinstalled () ? MODE_NORMAL : MODE_GAMING);
 
-					_app_changefilters (hwnd, is_filtersinstalled, TRUE);
+					break;
+				}
+
+				case IDM_TRAY_MODE_AUTO:
+				case IDM_TRAY_MODE_GAMING:
+				case IDM_TRAY_MODE_NORMAL:
+				{
+					_app_netprofile_setmode (hwnd, ctrl_id - IDM_TRAY_MODE_AUTO);
+					break;
+				}
+
+				case IDM_TRAY_HOTSPOT_CHK:
+				{
+					PR_STRING network_name;
+					PR_LIST networks;
+
+					networks = _app_netwatch_getnetworks ();
+
+					if (_r_obj_getlistsize (networks))
+					{
+						network_name = _r_obj_getlistitem (networks, 0);
+
+						_app_netprofile_sethotspot (network_name, !_app_netprofile_ishotspot (network_name));
+						_app_netprofile_apply (hwnd);
+					}
+
+					_r_obj_dereference (networks);
 
 					break;
 				}

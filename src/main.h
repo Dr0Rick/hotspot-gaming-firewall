@@ -146,9 +146,9 @@ typedef enum _ENUM_INFO_DATA2
 // ui
 #define ICONS_MENU 6
 #define LANG_MENU 7
-#define NOTIFICATIONS_ID 4
-#define LOGGING_ID 5
-#define ERRLOG_ID 6
+#define NOTIFICATIONS_ID 8
+#define LOGGING_ID 9
+#define ERRLOG_ID 10
 
 #define REBAR_TOOLBAR_ID 0
 #define REBAR_SEARCH_ID 1
@@ -243,7 +243,6 @@ typedef struct _STATIC_DATA
 
 	BOOLEAN is_notifytimeout;
 	BOOLEAN is_notifymouse;
-	BOOLEAN is_neteventenabled;
 	BOOLEAN is_neteventset;
 } STATIC_DATA, *PSTATIC_DATA;
 

@@ -108,6 +108,7 @@ DECLSPEC_SELECTANY const LONG64 timer_array[] =
 #include "listview.h"
 #include "log.h"
 #include "messages.h"
+#include "netprofile.h"
 #include "netwatch.h"
 #include "network.h"
 #include "notifications.h"

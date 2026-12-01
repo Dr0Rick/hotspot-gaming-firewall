@@ -386,6 +386,7 @@
     <ClCompile Include="src\listview.c" />
     <ClCompile Include="src\log.c" />
     <ClCompile Include="src\main.c" />
+    <ClCompile Include="src\netprofile.c" />
     <ClCompile Include="src\netwatch.c" />
     <ClCompile Include="src\network.c" />
     <ClCompile Include="src\notifications.c" />
@@ -415,6 +416,7 @@
     <ClInclude Include="src\listview.h" />
     <ClInclude Include="src\log.h" />
     <ClInclude Include="src\main.h" />
+    <ClInclude Include="src\netprofile.h" />
     <ClInclude Include="src\netwatch.h" />
     <ClInclude Include="src\network.h" />
     <ClInclude Include="src\notifications.h" />

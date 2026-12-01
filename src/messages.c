@@ -838,7 +838,8 @@ VOID _app_message_traycontextmenu (
 	_In_ HWND hwnd
 )
 {
-	ENUM_INSTALL_TYPE install_type;
+	PR_STRING network_name;
+	PR_LIST networks;
 	HMENU hsubmenu;
 	HMENU hmenu;
 
@@ -856,13 +857,27 @@ VOID _app_message_traycontextmenu (
 		return;
 	}
 
-	install_type = _wfp_getinstalltype ();
+	_r_menu_checkitem (hsubmenu, IDM_TRAY_MODE_AUTO, IDM_TRAY_MODE_NORMAL, MF_BYCOMMAND, IDM_TRAY_MODE_AUTO + _app_netprofile_getmode ());
 
-	_r_menu_setitembitmap (hsubmenu, IDM_TRAY_START, FALSE, _app_getstatebitmap (install_type));
+	// the first connected wi-fi network can be marked as a hotspot
+	networks = _app_netwatch_getnetworks ();
+
+	if (_r_obj_getlistsize (networks))
+	{
+		network_name = _r_obj_getlistitem (networks, 0);
+
+		_r_menu_setitemtextformat (hsubmenu, IDM_TRAY_HOTSPOT_CHK, FALSE, L"\"%s\" is a hotspot", network_name->buffer);
+		_r_menu_checkitem (hsubmenu, IDM_TRAY_HOTSPOT_CHK, 0, MF_BYCOMMAND, _app_netprofile_ishotspot (network_name));
+	}
+	else
+	{
+		_r_menu_enableitem (hsubmenu, IDM_TRAY_HOTSPOT_CHK, FALSE, FALSE);
+	}
+
+	_r_obj_dereference (networks);
 
 	// localize
 	_r_menu_setitemtext (hsubmenu, IDM_TRAY_SHOW, FALSE, _r_locale_getstring (IDS_TRAY_SHOW));
-	_r_menu_setitemtext (hsubmenu, IDM_TRAY_START, FALSE, _app_getstateaction (install_type));
 	_r_menu_setitemtext (hsubmenu, NOTIFICATIONS_ID, TRUE, _r_locale_getstring (IDS_TITLE_NOTIFICATIONS));
 	_r_menu_setitemtext (hsubmenu, LOGGING_ID, TRUE, _r_locale_getstring (IDS_TITLE_LOGGING));
 	_r_menu_setitemtext (hsubmenu, IDM_TRAY_ENABLENOTIFICATIONS_CHK, FALSE, _r_locale_getstring (IDS_ENABLENOTIFICATIONS_CHK));
@@ -908,9 +923,6 @@ VOID _app_message_traycontextmenu (
 	{
 		_r_menu_enableitem (hsubmenu, IDM_TRAY_NOTIFICATIONFULLSCREENSILENTMODE_CHK, FALSE, FALSE);
 	}
-
-	if (_wfp_isfiltersapplying ())
-		_r_menu_enableitem (hsubmenu, IDM_TRAY_START, FALSE, FALSE);
 
 	SetForegroundWindow (hwnd); // don't touch
 
