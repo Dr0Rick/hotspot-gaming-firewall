@@ -99,6 +99,9 @@ HANDLE _wfp_getenginehandle ()
 
 			session.txnWaitTimeoutInMSec = TRANSACTION_TIMEOUT;
 
+			// everything added in this session is removed when the process exits
+			session.flags = FWPM_SESSION_FLAG_DYNAMIC;
+
 			status = FwpmEngineOpen0 (NULL, RPC_C_AUTHN_WINNT, NULL, &session, &engine_handle);
 
 			if (status == ERROR_SUCCESS)
@@ -231,8 +234,6 @@ BOOLEAN _wfp_initialize (
 
 	_r_queuedlock_acquireshared (&lock_transaction);
 
-	_app_setenginesecurity (engine_handle);
-
 	// install engine provider and it's sublayer
 	is_providerexist = (_wfp_isproviderinstalled (engine_handle) != INSTALL_DISABLED);
 	is_sublayerexist = (_wfp_issublayerinstalled (engine_handle) != INSTALL_DISABLED);
@@ -250,9 +251,6 @@ BOOLEAN _wfp_initialize (
 			provider.displayData.description = _r_app_getname ();
 
 			provider.providerKey = GUID_WfpProvider;
-
-			if (!config.is_filterstemporary)
-				provider.flags = FWPM_PROVIDER_FLAG_PERSISTENT;
 
 			status = FwpmProviderAdd0 (engine_handle, &provider, NULL);
 
@@ -290,9 +288,6 @@ BOOLEAN _wfp_initialize (
 
 			// highest weight for UINT16
 			sublayer.weight = (UINT16)_r_config_getlong (L"SublayerWeight", FW_SUBLAYER_WEIGHT);
-
-			if (!config.is_filterstemporary)
-				sublayer.flags = FWPM_SUBLAYER_FLAG_PERSISTENT;
 
 			status = FwpmSubLayerAdd0 (engine_handle, &sublayer, NULL);
 
@@ -745,9 +740,6 @@ ULONG _wfp_createcallout (
 	callout.displayData.name = _r_app_getname ();
 	callout.displayData.description = _r_app_getname ();
 
-	if (!config.is_filterstemporary)
-		callout.flags = FWPM_CALLOUT_FLAG_PERSISTENT;
-
 	callout.providerKey = (LPGUID)&GUID_WfpProvider;
 
 	RtlCopyMemory (&callout.calloutKey, callout_key, sizeof (GUID));
@@ -807,9 +799,6 @@ ULONG _wfp_createfilter (
 	// set filter flags
 	if ((flags & FWPM_FILTER_FLAG_BOOTTIME) == 0)
 	{
-		if (!config.is_filterstemporary)
-			filter.flags |= FWPM_FILTER_FLAG_PERSISTENT;
-
 		// filter is indexed to help enable faster lookup during classification (win8+)
 		if (_r_sys_isosversiongreaterorequal (WINDOWS_8))
 			filter.flags |= FWPM_FILTER_FLAG_INDEXED;
@@ -2130,253 +2119,6 @@ BOOLEAN _wfp_create2filters (
 		);
 	}
 
-	// install boot-time filters (enforced at boot-time,
-	// even before "base filtering engine" service starts)
-	if (_r_config_getboolean (L"InstallBoottimeFilters", TRUE) && !config.is_filterstemporary)
-	{
-		fwfc[0].fieldKey = FWPM_CONDITION_FLAGS;
-		fwfc[0].matchType = FWP_MATCH_FLAGS_ALL_SET;
-		fwfc[0].conditionValue.type = FWP_UINT32;
-		fwfc[0].conditionValue.uint32 = FWP_CONDITION_FLAG_IS_LOOPBACK;
-
-		// tests if the network traffic is (non-)app container loopback traffic (win8+)
-		if (_r_sys_isosversiongreaterorequal (WINDOWS_8))
-		{
-			fwfc[0].matchType = FWP_MATCH_FLAGS_ANY_SET;
-			fwfc[0].conditionValue.uint32 |= FWP_CONDITION_FLAG_IS_APPCONTAINER_LOOPBACK;
-		}
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_IPFORWARD_V4,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_IPFORWARD_V6,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_INBOUND_ICMP_ERROR_V4,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_INBOUND_ICMP_ERROR_V6,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6,
-			NULL,
-			FW_WEIGHT_HIGHEST_IMPORTANT,
-			FWP_ACTION_PERMIT,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_INBOUND_ICMP_ERROR_V4,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_INBOUND_ICMP_ERROR_V6,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_OUTBOUND_ICMP_ERROR_V4,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			NULL,
-			0,
-			&FWPM_LAYER_OUTBOUND_ICMP_ERROR_V6,
-			NULL,
-			FW_WEIGHT_LOWEST,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		// win7+ boot-time features
-		fwfc[0].fieldKey = FWPM_CONDITION_FLAGS;
-		fwfc[0].matchType = FWP_MATCH_FLAGS_NONE_SET;
-		fwfc[0].conditionValue.type = FWP_UINT32;
-		fwfc[0].conditionValue.uint32 = FWP_CONDITION_FLAG_IS_OUTBOUND_PASS_THRU | FWP_CONDITION_FLAG_IS_INBOUND_PASS_THRU;
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_IPFORWARD_V4,
-			NULL,
-			FW_WEIGHT_APP,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-
-		_wfp_createfilter (
-			engine_handle,
-			DATA_FILTER_GENERAL,
-			FW_NAME_BOOTTIME,
-			fwfc,
-			1,
-			&FWPM_LAYER_IPFORWARD_V6,
-			NULL,
-			FW_WEIGHT_APP,
-			FWP_ACTION_BLOCK,
-			FWPM_FILTER_FLAG_BOOTTIME,
-			filter_ids
-		);
-	}
-
 	action = _r_config_getboolean (L"BlockOutboundConnections", TRUE) ? FWP_ACTION_BLOCK : FWP_ACTION_PERMIT;
 
 	// block outbound connection
@@ -2659,9 +2401,6 @@ VOID NTAPI _wfp_applythread (
 	}
 	else
 	{
-		if (_r_sys_isosversiongreaterorequal (WINDOWS_10))
-			_app_wufixenable (context->hwnd, FALSE);
-
 		_wfp_destroyfilters (engine_handle);
 		_wfp_uninitialize (engine_handle, TRUE);
 	}
@@ -2669,9 +2408,6 @@ VOID NTAPI _wfp_applythread (
 	// dropped packets logging (win7+)
 	if (config.is_neteventset)
 		_wfp_logsubscribe (context->hwnd, engine_handle);
-
-	if (_r_sys_isosversiongreaterorequal (WINDOWS_10))
-		_app_wufixenable (context->hwnd, _r_config_getboolean (L"IsWUFixEnabled", FALSE));
 
 	dpi_value = _r_dc_getwindowdpi (context->hwnd);
 
@@ -2683,71 +2419,6 @@ VOID NTAPI _wfp_applythread (
 	_app_profile_save (context->hwnd);
 
 	_r_queuedlock_releaseshared (&lock_apply);
-}
-
-VOID _wfp_firewallenable (
-	_In_ BOOLEAN is_enable
-)
-{
-	NET_FW_PROFILE_TYPE2 profile_types[] = {
-		NET_FW_PROFILE2_DOMAIN,
-		NET_FW_PROFILE2_PRIVATE,
-		NET_FW_PROFILE2_PUBLIC
-	};
-
-	INetFwPolicy2 *INetFwPolicy = NULL;
-	HRESULT status;
-
-	status = CoCreateInstance (&CLSID_NetFwPolicy2, NULL, CLSCTX_INPROC_SERVER, &IID_INetFwPolicy2, &INetFwPolicy);
-
-	if (FAILED (status))
-		return;
-
-	for (ULONG_PTR i = 0; i < RTL_NUMBER_OF (profile_types); i++)
-	{
-		status = INetFwPolicy2_put_FirewallEnabled (INetFwPolicy, profile_types[i], is_enable ? VARIANT_TRUE : VARIANT_FALSE);
-
-		if (FAILED (status))
-			_r_log_v (LOG_LEVEL_INFO, NULL, L"INetFwPolicy2_put_FirewallEnabled", status, L"%d", profile_types[i]);
-	}
-
-	INetFwPolicy2_Release (INetFwPolicy);
-}
-
-BOOLEAN _wfp_firewallisenabled ()
-{
-	NET_FW_PROFILE_TYPE2 profile_types[] = {
-		NET_FW_PROFILE2_DOMAIN,
-		NET_FW_PROFILE2_PRIVATE,
-		NET_FW_PROFILE2_PUBLIC
-	};
-
-	INetFwPolicy2 *INetFwPolicy = NULL;
-	VARIANT_BOOL result = VARIANT_FALSE;
-	HRESULT status;
-
-	status = CoCreateInstance (&CLSID_NetFwPolicy2, NULL, CLSCTX_INPROC_SERVER, &IID_INetFwPolicy2, &INetFwPolicy);
-
-	if (SUCCEEDED (status))
-	{
-		for (ULONG_PTR i = 0; i < RTL_NUMBER_OF (profile_types); i++)
-		{
-			status = INetFwPolicy2_get_FirewallEnabled (INetFwPolicy, profile_types[i], &result);
-
-			if (SUCCEEDED (status))
-			{
-				if (result == VARIANT_TRUE)
-					break;
-			}
-		}
-
-		INetFwPolicy2_Release (INetFwPolicy);
-	}
-
-	if (result == VARIANT_TRUE)
-		return TRUE;
-
-	return FALSE;
 }
 
 _Success_ (NT_SUCCESS (return))

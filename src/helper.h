@@ -255,16 +255,3 @@ VOID NTAPI _app_queue_resolveinformation (
 	_In_ PVOID arglist
 );
 
-BOOLEAN _app_wufixenabled ();
-
-VOID _app_wufixhelper (
-	_In_ SC_HANDLE hsvcmgr,
-	_In_ LPCWSTR service_name,
-	_In_ LPCWSTR k_value,
-	_In_ BOOLEAN is_enable
-);
-
-VOID _app_wufixenable (
-	_In_ HWND hwnd,
-	_In_ BOOLEAN is_install
-);

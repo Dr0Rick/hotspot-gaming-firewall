@@ -37,114 +37,6 @@ BOOLEAN _app_changefilters (
 	return FALSE;
 }
 
-BOOLEAN _app_installmessage (
-	_In_opt_ HWND hwnd,
-	_In_ BOOLEAN is_install
-)
-{
-	TASKDIALOGCONFIG tdc = {0};
-	WCHAR str_main[256];
-	WCHAR radio_text_1[128];
-	WCHAR radio_text_2[128];
-	WCHAR str_flag[128];
-	WCHAR str_button_text_1[64];
-	WCHAR str_button_text_2[64];
-	TASKDIALOG_BUTTON td_buttons[2] = {0};
-	TASKDIALOG_BUTTON td_radios[2] = {0};
-	INT command_id;
-	INT radio_id;
-	BOOL is_flagchecked;
-	HRESULT status;
-
-	tdc.cbSize = sizeof (tdc);
-	tdc.dwFlags = TDF_ENABLE_HYPERLINKS | TDF_ALLOW_DIALOG_CANCELLATION | TDF_NO_SET_FOREGROUND;
-	tdc.hwndParent = hwnd;
-	tdc.pszWindowTitle = _r_app_getname ();
-	tdc.pszMainIcon = is_install ? TD_INFORMATION_ICON : TD_WARNING_ICON;
-	//tdc.dwCommonButtons = TDCBF_YES_BUTTON | TDCBF_NO_BUTTON;
-	tdc.pfCallback = &_r_msg_callback;
-	tdc.lpCallbackData = MAKELONG (0, TRUE); // on top
-
-	if (_r_config_getboolean (L"WF_State", TRUE))
-		tdc.dwFlags |= TDF_VERIFICATION_FLAG_CHECKED;
-
-	tdc.pButtons = td_buttons;
-	tdc.cButtons = RTL_NUMBER_OF (td_buttons);
-
-	tdc.nDefaultButton = IDYES;
-
-	_r_str_copy (
-		str_button_text_1,
-		RTL_NUMBER_OF (str_button_text_1),
-		_app_getstateaction (is_install ? INSTALL_DISABLED : INSTALL_ENABLED)
-	);
-
-	_r_str_copy (str_button_text_2, RTL_NUMBER_OF (str_button_text_2), _r_locale_getstring (IDS_CLOSE));
-
-	td_buttons[0].nButtonID = IDYES;
-	td_buttons[0].pszButtonText = str_button_text_1;
-
-	td_buttons[1].nButtonID = IDNO;
-	td_buttons[1].pszButtonText = str_button_text_2;
-
-	if (is_install)
-	{
-		_r_str_copy (str_main, RTL_NUMBER_OF (str_main), _r_locale_getstring (IDS_QUESTION_START));
-		_r_str_copy (str_flag, RTL_NUMBER_OF (str_flag), _r_locale_getstring (IDS_DISABLEWINDOWSFIREWALL_CHK));
-
-		tdc.pRadioButtons = td_radios;
-		tdc.cRadioButtons = RTL_NUMBER_OF (td_radios);
-
-		tdc.nDefaultRadioButton = IDYES;
-
-		_r_str_copy (radio_text_1, RTL_NUMBER_OF (radio_text_1), _r_locale_getstring (IDS_INSTALL_PERMANENT));
-		_r_str_copy (radio_text_2, RTL_NUMBER_OF (radio_text_2), _r_locale_getstring (IDS_INSTALL_TEMPORARY));
-
-		td_radios[0].nButtonID = IDYES;
-		td_radios[0].pszButtonText = radio_text_1;
-
-		td_radios[1].nButtonID = IDNO;
-		td_radios[1].pszButtonText = radio_text_2;
-	}
-	else
-	{
-		_r_str_copy (str_main, RTL_NUMBER_OF (str_main), _r_locale_getstring (IDS_QUESTION_STOP));
-		_r_str_copy (str_flag, RTL_NUMBER_OF (str_flag), _r_locale_getstring (IDS_ENABLEWINDOWSFIREWALL_CHK));
-	}
-
-	tdc.pszMainInstruction = str_main;
-	tdc.pszVerificationText = str_flag;
-
-	status = _r_msg_taskdialog (&tdc, &command_id, &radio_id, &is_flagchecked);
-
-	if (SUCCEEDED (status))
-	{
-		_r_config_setboolean (L"WF_State", is_flagchecked ? TRUE : FALSE);
-
-		if (command_id == IDYES)
-		{
-			if (is_install)
-			{
-				config.is_filterstemporary = (radio_id == IDNO);
-
-				if (is_flagchecked)
-					_wfp_firewallenable (FALSE);
-			}
-			else
-			{
-				config.is_filterstemporary = FALSE;
-
-				if (is_flagchecked)
-					_wfp_firewallenable (TRUE);
-			}
-
-			return TRUE;
-		}
-	}
-
-	return FALSE;
-}
-
 VOID _app_config_apply (
 	_In_ HWND hwnd,
 	_In_opt_ HWND hsettings,
@@ -203,12 +95,6 @@ VOID _app_config_apply (
 		case IDM_RULE_ALLOW6TO4:
 		{
 			new_val = !_r_config_getboolean (L"AllowIPv6", TRUE);
-			break;
-		}
-
-		case IDM_RULE_ALLOWWINDOWSUPDATE:
-		{
-			new_val = !_app_wufixenabled ();
 			break;
 		}
 
@@ -359,15 +245,6 @@ VOID _app_config_apply (
 			_r_config_setboolean (L"AllowIPv6", new_val);
 
 			_r_menu_checkitem (hmenu, IDM_RULE_ALLOW6TO4, 0, MF_BYCOMMAND, new_val);
-
-			break;
-		}
-
-		case IDM_RULE_ALLOWWINDOWSUPDATE:
-		{
-			_r_config_setboolean (L"IsWUFixEnabled", new_val);
-
-			_r_menu_checkitem (hmenu, IDM_RULE_ALLOWWINDOWSUPDATE, 0, MF_BYCOMMAND, new_val);
 
 			break;
 		}
@@ -1999,24 +1876,7 @@ VOID _app_initialize (
 	_In_opt_ HWND hwnd
 )
 {
-	ULONG privileges[] = {
-		SE_SECURITY_PRIVILEGE,
-		SE_TAKE_OWNERSHIP_PRIVILEGE,
-		SE_INC_BASE_PRIORITY_PRIVILEGE,
-		SE_BACKUP_PRIVILEGE,
-		SE_RESTORE_PRIVILEGE,
-		SE_DEBUG_PRIVILEGE,
-	};
-
 	R_ENVIRONMENT environment;
-
-	// set privileges
-	_r_sys_setprocessprivilege (NtCurrentProcess (), privileges, RTL_NUMBER_OF (privileges), TRUE);
-
-	// set process priority
-	_r_sys_setenvironment (&environment, PROCESS_PRIORITY_CLASS_HIGH, IoPriorityHigh, MEMORY_PRIORITY_NORMAL);
-
-	_r_sys_setprocessenvironment (NtCurrentProcess (), &environment);
 
 	// initialize workqueue
 	_r_sys_setenvironment (&environment, THREAD_PRIORITY_ABOVE_NORMAL, IoPriorityHigh, MEMORY_PRIORITY_NORMAL);
@@ -2176,9 +2036,6 @@ INT_PTR CALLBACK DlgProc (
 
 			if (install_type != INSTALL_DISABLED)
 			{
-				if (install_type == INSTALL_ENABLED_TEMPORARY)
-					config.is_filterstemporary = TRUE;
-
 				_app_changefilters (hwnd, TRUE, TRUE);
 			}
 			else
@@ -3379,7 +3236,6 @@ INT_PTR CALLBACK DlgProc (
 				case IDM_RULE_BLOCKINBOUND:
 				case IDM_RULE_ALLOWLOOPBACK:
 				case IDM_RULE_ALLOW6TO4:
-				case IDM_RULE_ALLOWWINDOWSUPDATE:
 				case IDM_PROFILETYPE_PLAIN:
 				case IDM_PROFILETYPE_COMPRESSED:
 				case IDM_PROFILETYPE_ENCRYPTED:
@@ -3566,8 +3422,7 @@ INT_PTR CALLBACK DlgProc (
 
 					is_filtersinstalled = !_wfp_isfiltersinstalled ();
 
-					if (_app_installmessage (hwnd, is_filtersinstalled))
-						_app_changefilters (hwnd, is_filtersinstalled, TRUE);
+					_app_changefilters (hwnd, is_filtersinstalled, TRUE);
 
 					break;
 				}
@@ -3841,42 +3696,17 @@ BOOLEAN NTAPI _app_parseargs (
 				NULL,
 				MB_OK | MB_ICONINFORMATION,
 				L"Available options:",
-				L"simplewall.exe -install - enable filtering.\r\n"
-				L"simplewall.exe -install -temp - enable filtering until reboot.\r\n"
-				L"simplewall.exe -install -silent - enable filtering without prompt.\r\n"
-				L"simplewall.exe -uninstall - remove all installed filters.\r\n"
-				L"simplewall.exe -help - show this message."
+				APP_NAME_SHORT L".exe -uninstall - remove all filters and restore network access.\r\n"
+				APP_NAME_SHORT L".exe -help - show this message."
 			);
-
-			return TRUE;
-		}
-
-		case CmdlineInstall:
-		{
-			if (_r_sys_getopt (_r_sys_getcommandline (), L"silent", NULL) || _app_installmessage (NULL, TRUE))
-			{
-				if (_r_sys_getopt (_r_sys_getcommandline (), L"temp", NULL))
-					config.is_filterstemporary = TRUE;
-
-				_app_profile_initialize ();
-				_app_profile_load (NULL, NULL);
-
-				if (_wfp_initialize (NULL, hengine))
-					_wfp_installfilters (hengine);
-
-				_wfp_uninitialize (hengine, FALSE);
-			}
 
 			return TRUE;
 		}
 
 		case CmdlineUninstall:
 		{
-			if (_wfp_isfiltersinstalled () && _app_installmessage (NULL, FALSE))
-			{
-				_wfp_destroyfilters (hengine);
-				_wfp_uninitialize (hengine, TRUE);
-			}
+			_wfp_destroyfilters (hengine);
+			_wfp_uninitialize (hengine, TRUE);
 
 			return TRUE;
 		}

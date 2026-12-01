@@ -736,12 +736,12 @@ FORCEINLINE LPCWSTR _r_app_getcopyright ()
 
 FORCEINLINE LPCWSTR _r_app_getdonate_url ()
 {
-	return L"https://github.com/henrypp/" APP_NAME_SHORT L"#donate";
+	return L"https://github.com/henrypp/simplewall#donate";
 }
 
 FORCEINLINE LPCWSTR _r_app_getwebsite_url ()
 {
-	return L"https://github.com/henrypp/" APP_NAME_SHORT;
+	return L"https://github.com/Dr0Rick/hotspot-gaming-firewall";
 }
 
 FORCEINLINE LPCWSTR _r_app_getupdate_url ()

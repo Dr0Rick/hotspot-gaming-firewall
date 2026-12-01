@@ -26,7 +26,7 @@
 #define DBG_ARG_VAR file_name, line
 
 // guids
-DEFINE_GUID (GUID_TrayIcon, 0xDAB4837E, 0xCB0F, 0x47DA, 0x92, 0x22, 0x21, 0x20, 0x74, 0x9F, 0x5C, 0x41);
+DEFINE_GUID (GUID_TrayIcon, 0xEA161EC1, 0x7276, 0x4495, 0xA0, 0x50, 0xF7, 0xC9, 0xDC, 0x16, 0x31, 0x7F);
 
 // enums
 typedef enum _ENUM_TYPE_DATA
@@ -126,11 +126,8 @@ typedef enum _ENUM_INFO_DATA2
 #define SZ_WARNING_SVCHOST L"Be careful, through service host (svchost.exe)" \
 	L"internet traffic can let out through unexpected ways. Continue?"
 
-#define SZ_HELP L"\"simplewall.exe -install\" - enable filtering." SZ_CRLF \
-	L"\"simplewall.exe -install -temp\" - enable filtering until reboot." SZ_CRLF \
-	L"\"simplewall.exe -install -silent\" - enable filtering without prompt." SZ_CRLF \
-	L"\"simplewall.exe -uninstall\" - remove all installed filters." SZ_CRLF \
-	L"\"simlewall.exe -help\" - show this message."
+#define SZ_HELP L"\"" APP_NAME_SHORT L".exe -uninstall\" - remove all filters and restore network access." SZ_CRLF \
+	L"\"" APP_NAME_SHORT L".exe -help\" - show this message."
 
 #define DIVIDER_COPY L", "
 #define DIVIDER_APP L"|"
@@ -247,7 +244,6 @@ typedef struct _STATIC_DATA
 	BOOLEAN is_notifymouse;
 	BOOLEAN is_neteventenabled;
 	BOOLEAN is_neteventset;
-	BOOLEAN is_filterstemporary;
 } STATIC_DATA, *PSTATIC_DATA;
 
 typedef struct _PROFILE_DATA

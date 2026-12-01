@@ -24,10 +24,6 @@ VOID _app_setexplicitaccess (
 	_In_opt_ PSID sid
 );
 
-VOID _app_setenginesecurity (
-	_In_ HANDLE hengine
-);
-
 VOID _app_setprovidersecurity (
 	_In_ HANDLE hengine,
 	_In_ LPCGUID provider_guid,
