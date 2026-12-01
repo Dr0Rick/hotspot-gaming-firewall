@@ -1,314 +1,119 @@
-<h1 align="center">simplewall</h1>
+# Hotspot Gaming Firewall
 
-<p align="center">
-	<a href="https://github.com/henrypp/simplewall/releases"><img src="https://img.shields.io/github/v/release/henrypp/simplewall?style=flat-square&include_prereleases&label=version" /></a>
-	<a href="https://github.com/henrypp/simplewall/releases"><img src="https://img.shields.io/github/downloads/henrypp/simplewall/total.svg?style=flat-square" /></a>
-	<a href="https://github.com/henrypp/simplewall/issues"><img src="https://img.shields.io/github/issues-raw/henrypp/simplewall.svg?style=flat-square&label=issues" /></a>
-	<a href="https://github.com/henrypp/simplewall/graphs/contributors"><img src="https://img.shields.io/github/contributors/henrypp/simplewall?style=flat-square" /></a>
-	<a href="https://github.com/henrypp/simplewall/blob/master/LICENSE"><img src="https://img.shields.io/github/license/henrypp/simplewall?style=flat-square" /></a>
-</p>
+A small Windows 10/11 firewall for playing games over a phone hotspot without burning through
+mobile data.
 
-<p align="center">
-	<i>Definitely for advanced users.</i>
-</p>
+When the PC is connected to a hotspot you have registered, only the programs you allow (for
+example Apex Legends and what it needs to log in) can use the connection. Windows Update, the
+Store, OneDrive, browsers and background launchers are blocked. On any other network the app
+does nothing and your normal Windows Firewall setup is left alone.
 
--------
+This is a fork of [simplewall](https://github.com/henrypp/simplewall) by Henry++. The filtering
+engine, the application model and most of the code are his work. See [Credits](#credits).
 
-<p align="center">
-	<img src="/images/simplewall.png?cache" />
-</p>
+## Status
 
-### Description:
-Simple tool to configure [Windows Filtering Platform (WFP)](https://docs.microsoft.com/en-us/windows/win32/fwp/windows-filtering-platform-start-page) which can configure network activity on your computer.
+Early development. **It does not do its main job yet**: hotspot detection and per-network
+profiles are not written. What exists today is simplewall 3.8.5 with the safety changes below,
+so for now it behaves like a manual allowlist firewall that you switch on and off yourself.
 
-The lightweight application is less than a megabyte, and it is compatible with Windows 7 SP1 and higher operating systems.
-You can download either the installer or portable version. For correct working you are require administrator rights.
+Done:
 
-### Features:
-- Simple interface without annoying pop ups
-- [Rules editor](https://github.com/henrypp/simplewall#rules-editor) (create your own rules)
-- [Internal blocklist](https://crazymax.dev/WindowsSpyBlocker/blocking-rules/simplewall/) (block Windows spy / telemetry)
-- Dropped packets information with notification and logging to a file feature (win7+)
-- Allowed packets information with logging to a file feature (win8+)
-- Windows Subsystem for Linux (WSL) support
-- Windows Store support (win8+)
-- Windows services support
-- Free and open source
-- Localization support
-- IPv6 support
+- Builds from this repository alone (simplewall's `routine` library is included in `routine/`).
+- Filters are temporary. They live in a dynamic WFP session, so they are removed when the app
+  exits, crashes or the PC restarts. Nothing is persistent and nothing is installed at boot.
+  This is built but has not been through a full runtime test yet.
+- The app no longer touches other security settings: the prompt that could turn Windows
+  Firewall off, the Windows Update service "fix", and the extra process privileges are removed.
+- No network requests of its own. The self-updater is gone and the binary no longer links
+  WinHTTP.
+- Own name, executable and WFP provider, so it does not interfere with an installed simplewall.
+
+Planned, roughly in this order:
+
+1. Detect the connected Wi-Fi network and react to network changes
+2. Profiles: normal, hotspot gaming, custom; assigned per network; automatic switching
+3. Application picker: installed apps, running processes, presets for Steam, EA App,
+   Apex Legends and Easy Anti-Cheat
+4. Data usage: speed, session/day/month totals, per-app usage, monthly allowance and warning
+5. New dashboard and tray menu, dark and light theme
+6. Portable build and installer
+
+Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## How it works
+
+Filtering uses the Windows Filtering Platform from user mode. There is no driver, no service
+and no packet inspection, so nothing sits in the path of game traffic once a connection is
+allowed.
+
+- Allowed programs get a permit rule matched on the executable path, for IPv4 and IPv6.
+- Everything else hits a default block rule in the same sublayer.
+- DNS, DHCP and the IPv6 neighbour discovery messages the adapter needs stay allowed.
+- Rules are not tied to an adapter, so a blocked program cannot get out through Ethernet, a VPN
+  or a virtual adapter either.
+- A block in this app's sublayer wins over a permit elsewhere, and a program allowed here is
+  still subject to your Windows Firewall rules.
+
+One limit worth knowing: if a game and its downloader are the same executable, a firewall like
+this cannot tell gameplay from a patch download. The app will say so instead of pretending to
+block it.
+
+More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the reasoning behind the main
+choices in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Building
+
+Requirements: Visual Studio 2022 or newer (or Build Tools) with the C++ desktop workload, and a
+Windows 10/11 SDK.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+The first run restores one NuGet package (C++/WinRT). Output is `bin\64\hotspotfw.exe`.
+You can also open `simplewall.sln` in Visual Studio and build Release | x64.
+
+## Running
+
+The app needs administrator rights because changing WFP filters requires them. It asks for
+elevation when started.
+
+If you ever need to get rid of its filters by hand:
 
 ```
-To activate portable mode, create "simplewall.ini" in application folder, or move it from "%APPDATA%\Henry++\simplewall".
+hotspotfw.exe -uninstall
 ```
 
-### Nota bene:
-Keep in mind, simplewall is not a control UI over Windows Firewall, and does not interact in any level with Windows Firewall. It works
-over Windows Filtering Platform (WFP) which is a set of internal API and system services that provide a platform for creating network filtering
-applications. Windows Filtering Platform is a development technology and not a firewall itself, but simplewall is the tool that uses this technology.
+That removes every filter, the sublayer and the provider. Closing the app or restarting the PC
+has the same effect.
 
-### System requirements:
-- Windows 7, 8, 8.1, 10, 11 32-bit/64-bit/ARM64
-- An SSE2-capable CPU
-- <s>KB2533623</s> KB3063858 update for Windows 7 was required [[x64](https://www.microsoft.com/en-us/download/details.aspx?id=47442) / [x32](https://www.microsoft.com/en-us/download/details.aspx?id=47409)]
+## Differences from simplewall
 
-### Donate:
-- [Bitcoin](https://www.blockchain.com/btc/address/1LrRTXPsvHcQWCNZotA9RcwjsGcRghG96c) (BTC)
-- [Ethereum](https://www.blockchain.com/explorer/addresses/eth/0xe2C84A62eb2a4EF154b19bec0c1c106734B95960) (ETC)
-- [Paypal](https://paypal.me/henrypp) (USD)
-- [Yandex Money](https://yoomoney.ru/to/4100115776040583) (RUB)
+- Based on simplewall commit `d6fa5dfa` (February 2025, version 3.8.5 plus fixes). Newer
+  simplewall releases need a version of `routine` that has not been published, so they cannot
+  be built from public sources.
+- Temporary filters only; no persistent or boot-time filters.
+- Removed: updater, Windows Firewall toggle, Windows Update fix, extra privileges, the
+  `-install` command line.
+- Renamed, with its own GUIDs and settings folder.
 
-### GPG Signature:
-Binaries have GPG signature `simplewall.exe.sig` in application folder.
+If you want a general-purpose firewall, use simplewall itself. This fork is being narrowed to
+one job.
 
-- Public key: [pubkey.asc](https://raw.githubusercontent.com/henrypp/builder/master/pubkey.asc) ([pgpkeys.eu](https://pgpkeys.eu/pks/lookup?op=index&fingerprint=on&search=0x5635B5FD))
-- Key ID: 0x5635B5FD
-- Fingerprint: D985 2361 1524 AB29 BE73 30AC 2881 20A7 5635 B5FD
+## Credits
 
-### Reviews of idiots:
-[<img src="/images/idiot_n1.png" />](https://alternativeto.net/software/simplewall-firewall/about/)
+- **[simplewall](https://github.com/henrypp/simplewall)** by Henry++, the project this is forked
+  from. Copyright (c) 2016-2025 Henry++.
+- **[routine](https://github.com/henrypp/routine)** by Henry++, the support library in
+  `routine/`, included at commit `ff8f811b`.
 
-Look at them, he does not know about [.gitmodules](https://github.com/henrypp/simplewall/blob/master/.gitmodules) and how to use, lol.
+If this fork is useful to you, consider supporting the original author:
+<https://github.com/henrypp/simplewall#donate>.
 
-PS: Without idiots we are not to be fun, yeah!
+The original copyright notices are kept in every source file. Changes made in this fork are in
+the git history after commit `d6fa5dfa`.
 
-### Installation:
-When install rules, you can choose two modes:
-- Permanent rules - rules are working until you <a href="#uninstall">disable it manually</a>.
-- Temporary rules - rules are reset after the next reboot.
+## License
 
-### Uninstall:
-When you uninstall simplewall, all previously configured filters stay alive in system.
-To remove all filters created by simplewall, start simplewall and press "Disable filters" button.
-
-### Command line:
-
-~~~
--install - enable filtering.
--install -temp - enable filtering until next reboot.
--install -silent - enable filtering without prompt.
--uninstall - remove all installed filters.
-~~~
-
-### Rules editor:
-simplewall have two types of custom user rules rules:
-- **Global rules:** rule applied for all applications.
-- **Special rules:** rule applied only for specified applications.
-
-<img src="/images/simplewall_rules.png?cache2" />
-
-### Rule syntax format:
-
-To set rule applications, open rule and then navigate to "Apps" tab.
-
-<details>
-<summary>Rule syntax format:</summary>
-
----
-- IP addresses `192.168.0.1; 192.168.0.1; [fc00::]`
-- IP addresses with port `192.168.0.1:80; 192.168.0.1:443; [fc00::]:443;`
-- IP ranges `192.168.0.1-192.168.0.255; 192.168.0.1-192.168.0.255;`
-- IP ranges (with port) `192.168.0.1-192.168.0.255:80; 192.168.0.1-192.168.0.255:443;` (v2.0.20+)
-- IP with prefix lengths (CIDR) `192.168.0.0/16; 192.168.0.0/24; fe80::/10`
-- Ports `21; 80; 443;`
-- Ports ranges `20-21; 49152-65534;`
-
-_To specify more than one ip, port and/or host, use semicolon._
----
-</details>
-
-<details>
-<summary>IPv4 CIDR blocks:</summary>
-
----
-| Address format | Mask |
-| -------- | ------- |
-| a.b.c.d/32 | 255.255.255.255 |
-| a.b.c.d/31 | 255.255.255.254 |
-| a.b.c.d/30 | 255.255.255.252 |
-| a.b.c.d/29 | 255.255.255.248 |
-| a.b.c.d/28 | 255.255.255.240 |
-| a.b.c.d/27 | 255.255.255.224 |
-| a.b.c.d/26 | 255.255.255.192 |
-| a.b.c.d/25 | 255.255.255.128 |
-| a.b.c.0/24 | 255.255.255.0|
-| a.b.c.0/23 | 255.255.254.0|
-| a.b.c.0/22 | 255.255.252.0|
-| a.b.c.0/21 | 255.255.248.0|
-| a.b.c.0/20 | 255.255.240.0|
-| a.b.c.0/19 | 255.255.224.0|
-| a.b.c.0/18 | 255.255.192.0|
-| a.b.c.0/17 | 255.255.128.0|
-| a.b.0.0/16 | 255.255.0.0|
-| a.b.0.0/15 | 255.254.0.0|
-| a.b.0.0/14 | 255.252.0.0|
-| a.b.0.0/13 | 255.248.0.0|
-| a.b.0.0/12 | 255.240.0.0|
-| a.b.0.0/11 | 255.224.0.0|
-| a.b.0.0/10 | 255.192.0.0|
-| a.b.0.0/9 | 255.128.0.0|
-| a.0.0.0/8 | 255.0.0.0|
-| a.0.0.0/7 | 254.0.0.0|
-| a.0.0.0/6 | 252.0.0.0|
-| a.0.0.0/5 | 248.0.0.0|
-| a.0.0.0/4 | 240.0.0.0|
-| a.0.0.0/3 | 224.0.0.0|
-| a.0.0.0/2 | 192.0.0.0|
-| a.0.0.0/1 | 128.0.0.0|
-| 0.0.0.0/0 | 0.0.0.0|
----
-</details>
-
-<details>
-<summary>IPv6 CIDR blocks:</summary>
-
----
-[IPv6 CIDR blocks](https://www.mediawiki.org/wiki/Help:Range_blocks/IPv6)
----
-</details>
-
-### FAQ:
-#### Q: Are internet connections blocked when simplewall is not running?
-A: Yes. Installed filters are working even if simplewall is terminated.
-
-#### Q: What apps are blocked in default configuration?
-A: By default, simplewall blocks **all** applications. You do not need to create custom rules to block specific applications.
-
-#### Q: Is it safe to use simplewall with Windows Firewall?
-A: Yes. You do not need to disable Windows Firewall. These two firewalls work independently.
-
-#### Q: How can i disable blocklist entirely?
-A: Open `Settings` -> `Blocklist` and then click the radio buttons labeled `Disable`.
-
-#### Q: Where is blacklist mode?
-A: Blacklist was removed many days ago for uselessness. But if you need it, you can still configure it.
-
-<details>
-<summary>Solution: Configure blacklist mode in simplewall:</summary>
-
----
-1) Open `Settings` -> `Rules`
-2) Uncheck `Block outbound for all` and `Block inbound for all` options.
-3) Create user rule (green cross on toolbar) with block action, any direction, `Block connection` name and empty remote and local rule.
-4) You can assign this rule for apps whatever you want to block network access.
----
-</details>
-
-#### Q: Why does my network icon have an exclamation mark?
-A: When you are connected to a network, Windows checks for internet connectivity using Active Probing. This feature is named as NCSI (Network Connectivity Status Indicator). You can resolve this problem in one of the following ways:
-
-<details>
-<summary>Solution 1: Enable NCSI through internal system rule:</summary>
-
----
-1) Open `System rules` tab.
-2) Allow `NCSI` rule (enabled by default).
----
-</details>
-
-<details>
-<summary>Solution 2: Disable NCSI through system registry:</summary>
-
----
-Create `Disable NCSI.reg` and import it into registry.
-
-```reg
-Windows Registry Editor Version 5.00
-
-[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\NetworkConnectivityStatusIndicator]
-"NoActiveProbe"=dword:00000001
-"DisablePassivePolling"=dword:00000001
-```
----
-</details>
-
-<details>
-<summary>Solution 3: Disable NCSI through group policy:</summary>
-
----
-1) Launch the group policy editor (`gpedit.msc` ).
-2) Go to `Computer Configuration -> Administrative Templates -> System -> Internet Communication Management -> Internet Communication Settings`.
-3) Double-click `Turn off Windows Network Connectivity Status Indicator active tests` and then select Enabled. Click Ok.
-4) Open the Command Prompt (Admin) and enter `gpupdate /force` to enforce the changes made to the Group Policies.
----
-</details>
-
-#### Q: How can I disable Windows Firewall?
-Start the command line _as an administrator_, and enter the commands below.
-
-<details>
-<summary>Disable Windows Firewall profiles:</summary>
-
----
-~~~bat
-netsh advfirewall set allprofiles state off
-~~~
----
-</details>
-
-<details>
-<summary>Enable Windows Firewall profiles:</summary>
-
----
-~~~bat
-netsh advfirewall set allprofiles state on
-~~~
----
-</details>
-
-#### Q: How can I view all filters information?
-Start the command line _as an administrator_, and enter the commands below.
-
-<details>
-<summary>Dump filters information saved into a `filters.xml` file:</summary>
-
----
-~~~bat
-cd /d %USERPROFILE%\Desktop
-
-netsh wfp show filters
-~~~
----
-</details>
-
-<details>
-<summary>Dump providers, callouts and layers information into a `wfpstate.xml` file:</summary>
-
----
-~~~bat
-cd /d %USERPROFILE%\Desktop
-
-netsh wfp show state
-~~~
----
-</details>
-
-Open it in any text editor and study.
-
-#### Q: How to fix Windows Update internet access?
-<details>
-<summary>Windows 10 and above:</summary>
-
----
-Open main window menu `Settings` -> `Rules` -> `Allow Windows Update`.
-<br />
-This is working by method described [here](https://github.com/henrypp/simplewall/issues/677).
-
----
-</details>
-
-<details>
-<summary>Windows 8.1:</summary>
-
----
-Open main window, Navigate into `System rules` tab and then enable `Windows Update service` rule.
-
----
-</details>
-
-#### Q: Other questions:
-- [Windows Security center integration (impossible)](https://stackoverflow.com/questions/3698285/how-can-i-tell-the-windows-security-center-that-im-an-antivirus/3698375#3698375)
----
-- Website: [github.com/henrypp](https://github.com/henrypp)
-- Support: sforce5@mail.ru
----
-(c) 2016-2025 Henry++
+GNU General Public License v3.0, the same as simplewall and routine. See [LICENSE](LICENSE).
