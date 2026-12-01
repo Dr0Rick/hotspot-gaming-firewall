@@ -301,19 +301,20 @@ static VOID _dash_layout (
 	// footer
 	top = rc.bottom - margin - button_height;
 
-	SetWindowPos (GetDlgItem (hwnd, IDC_DASH_ADVANCED), NULL, margin, top, _dash_scale (104), button_height, SWP_NOZORDER | SWP_NOACTIVATE);
+	// three buttons share the footer: keep a gap between them whatever the scaling is
+	width = (rc.right - (margin * 2) - (_dash_scale (8) * 2)) / 3;
+
+	SetWindowPos (GetDlgItem (hwnd, IDC_DASH_ADVANCED), NULL, margin, top, width, button_height, SWP_NOZORDER | SWP_NOACTIVATE);
 
 	SetWindowPos (
 		GetDlgItem (hwnd, IDC_DASH_UPDATE),
 		NULL,
-		margin + _dash_scale (104) + _dash_scale (8),
+		margin + width + _dash_scale (8),
 		top,
-		_dash_scale (132),
+		width,
 		button_height,
 		SWP_NOZORDER | SWP_NOACTIVATE
 	);
-
-	width = _dash_scale (188);
 
 	SetWindowPos (GetDlgItem (hwnd, IDC_DASH_RESTORE), NULL, rc.right - margin - width, top, width, button_height, SWP_NOZORDER | SWP_NOACTIVATE);
 }
@@ -392,6 +393,7 @@ static VOID _dash_paintusage (
 	WCHAR received[64];
 	WCHAR sent[64];
 	WCHAR speed[64];
+	WCHAR caption_buffer[128];
 	WCHAR buffer[256];
 	USAGE_INFO usage;
 	PR_STRING interval;
@@ -424,41 +426,34 @@ static VOID _dash_paintusage (
 	}
 	else
 	{
-		caption = usage.is_running ? L"Data used since filtering started" : L"Data used while filtering was on";
-
 		_r_format_bytesize64 (received, RTL_NUMBER_OF (received), usage.received);
 		_r_format_bytesize64 (sent, RTL_NUMBER_OF (sent), usage.sent);
 
+		// the elapsed time goes in the small line, the figures stay short enough to fit
 		interval = _r_format_interval (usage.seconds, FALSE);
+
+		_r_str_printf (
+			caption_buffer,
+			RTL_NUMBER_OF (caption_buffer),
+			usage.is_running ? L"Data used in %s of filtering" : L"Data used in %s of filtering, now stopped",
+			_r_obj_getstringordefault (interval, L"a moment")
+		);
+
+		caption = caption_buffer;
+
+		if (interval)
+			_r_obj_dereference (interval);
 
 		if (usage.is_running && (usage.speed_received || usage.speed_sent))
 		{
 			_r_format_bytesize64 (speed, RTL_NUMBER_OF (speed), usage.speed_received + usage.speed_sent);
 
-			_r_str_printf (
-				buffer,
-				RTL_NUMBER_OF (buffer),
-				L"%s down, %s up in %s — %s/s now",
-				received,
-				sent,
-				_r_obj_getstringordefault (interval, L"a moment"),
-				speed
-			);
+			_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s down, %s up, %s/s", received, sent, speed);
 		}
 		else
 		{
-			_r_str_printf (
-				buffer,
-				RTL_NUMBER_OF (buffer),
-				L"%s down, %s up in %s",
-				received,
-				sent,
-				_r_obj_getstringordefault (interval, L"a moment")
-			);
+			_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s down, %s up", received, sent);
 		}
-
-		if (interval)
-			_r_obj_dereference (interval);
 	}
 
 	SetRect (
@@ -980,7 +975,7 @@ static VOID _dash_command_update (
 
 	EnableWindow (GetDlgItem (hwnd, IDC_DASH_UPDATE), FALSE);
 
-	SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Checking…");
+	SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Checking\u2026");
 
 	_app_update_check (hwnd);
 }
@@ -1151,7 +1146,7 @@ static INT_PTR CALLBACK DashboardProc (
 
 			_dash_addbutton (hwnd, IDC_DASH_ADVANCED, L"Advanced\u2026", WS_GROUP);
 			_dash_addbutton (hwnd, IDC_DASH_UPDATE, L"Check for updates", 0);
-			_dash_addbutton (hwnd, IDC_DASH_RESTORE, L"Restore network access", 0);
+			_dash_addbutton (hwnd, IDC_DASH_RESTORE, L"Restore access", 0);
 
 			_dash_applytheme (hwnd);
 

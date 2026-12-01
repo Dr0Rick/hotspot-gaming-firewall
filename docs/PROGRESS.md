@@ -53,24 +53,17 @@ Updated 2026-12-01.
   the launcher downloads game updates over the same connection, so those downloads cannot be
   kept off the hotspot.
 
-## Built but not run yet
-
-Compiled clean (0 errors, 0 warnings, 1,021,440 bytes) and not yet exercised on the machine:
-every elevated test run needs a UAC approval and three in a row were declined.
-
-- Apex preset, second pass: the EA client is several processes, so `EALocalHostSvc.exe`,
-  `EALaunchHelper.exe` and `EACefSubProcess.exe` are added from the EA install directory, and
-  the EA anti-cheat service (`EAAntiCheatService`, `C:\Program Files\EA\AC\...`) from its
-  service entry. Image paths that are not `.exe` are skipped, which keeps the `EAAntiCheat`
-  driver out. Found by comparing the preset against the processes that showed up in the
-  Advanced window while the game ran.
-- `usage.c` with the "Data used" card on the dashboard (`DECISIONS.md` D16), and
-  `tests/usage.ps1`, which pulls a known 10 MB with an allowed program and compares the
-  adapter counters.
-- `update.c` and the "Check for updates" button (`DECISIONS.md` D15). `WINHTTP.dll` is in the
-  import table again, as that decision requires.
-- Donations removed: the PayPal toolbar button and image, the `IDM_DONATE` command, the
-  About dialog's donate section, and the README line pointing at upstream's donate page.
+- Milestone 5, first part, and milestone 4, second pass (1,021,440 bytes):
+  - `usage.c` and the "Data used" card (`DECISIONS.md` D16).
+  - The Apex preset also takes the rest of the EA client, `EALocalHostSvc.exe`,
+    `EALaunchHelper.exe` and `EACefSubProcess.exe`, and the EA anti-cheat service
+    (`EAAntiCheatService`, `C:\Program Files\EA\AC\...`) from its service entry. Image paths
+    that are not `.exe` are skipped, which keeps the `EAAntiCheat` driver out. Found by
+    comparing the preset against the processes that showed up while the game ran.
+  - `update.c` and the "Check for updates" button (`DECISIONS.md` D15). `WINHTTP.dll` is in
+    the import table again, as that decision requires.
+  - Donations removed: the PayPal toolbar button and image, the `IDM_DONATE` command, the
+    About dialog's donate section, and the README line pointing at upstream's donate page.
 
 ## Verified at runtime
 
@@ -102,6 +95,18 @@ checks are skipped). This one has Apex Legends installed through the EA app. Bui
   pass here as well. On the first `allowlist` run the first request after the filters went on
   timed out and so did the one right after the kill; both passed on a rerun with no change in
   between, so the network was the cause, not the filters.
+- `tests/usage.ps1`: filtering on, 3 MB pulled by an allowed program, and the card read
+  "3.13 MB down, 156 KB up" against 3.1 MB down and 0.2 MB up from `Get-NetAdapterStatistics`
+  over the same stretch. The caption counts the elapsed time and says "now stopped" once
+  filtering ends, with the figures still on screen. Pictures in `%TEMP%\hotspotfw-shots`.
+- The preset now puts ten entries on the list (the four EA helpers and the EA anti-cheat
+  service included) and still adds nothing else from those folders.
+
+Three things were wrong in the first build of the Data used card and are fixed: an em dash
+written as a literal character came out as mojibake (source files stay ASCII with `\uXXXX`
+escapes, `BUGS.md` B1), the line was too long for the card and ended in an ellipsis, and the
+three footer buttons overlapped at 125 percent scaling. The footer now splits the width in
+three with a fixed gap.
 
 ## Pending verification
 

@@ -33,6 +33,13 @@
 The tooltip is refreshed from the filters thread as well as the UI thread. Fixed with a lock and
 a referenced string in `netwatch.c`.
 
+### B7. Literal unicode in a source file came out as mojibake (2026-12-01)
+
+The Data used card showed `â€"` where an em dash belonged. The character had been typed into
+`dashboard.c` instead of written as `\u2014`, and the compiler read the UTF-8 bytes as the
+system code page. Source files stay ASCII; non-ASCII goes in as `\uXXXX`. Check with
+`[IO.File]::ReadAllBytes(path) | Where-Object { $_ -gt 127 }` before building.
+
 ## Open
 
 ### B3. Upstream permits all private-range traffic at top weight
