@@ -3705,8 +3705,15 @@ BOOLEAN NTAPI _app_parseargs (
 
 		case CmdlineUninstall:
 		{
-			_wfp_destroyfilters (hengine);
-			_wfp_uninitialize (hengine, TRUE);
+			if (!_wfp_isfiltersinstalled ())
+				return TRUE;
+
+			// always ask, this can be started elevated without a UAC prompt
+			if (_r_show_message (NULL, MB_YESNO | MB_ICONWARNING, NULL, L"Remove all filters and restore network access?") == IDYES)
+			{
+				_wfp_destroyfilters (hengine);
+				_wfp_uninitialize (hengine, TRUE);
+			}
 
 			return TRUE;
 		}

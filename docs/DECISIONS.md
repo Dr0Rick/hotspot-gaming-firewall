@@ -57,8 +57,13 @@ allowlist filtering, and the specification forbids touching unrelated security s
 ## D8. `-uninstall` is the recovery command (2026-12-01)
 
 With a dynamic session there is nothing to install ahead of time, so `-install` and its options
-are gone. `hotspotfw.exe -uninstall` deletes every filter, the sublayer and the provider without
-prompting and does not read the profile, so it works even when the configuration is broken.
+are gone. `hotspotfw.exe -uninstall` deletes every filter, the sublayer and the provider. It does
+not read the profile, so it works even when the configuration is broken.
+
+It always asks for confirmation and has no silent switch. With the skip-UAC autostart task
+enabled the app can be started elevated without a prompt, so a silent `-uninstall` would let any
+unprivileged program switch the restrictions off. The question is shown by the elevated process,
+which lower-privilege programs cannot click.
 
 ## Open questions
 

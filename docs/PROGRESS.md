@@ -29,7 +29,7 @@ Updated 2026-12-01.
     sublayer, callouts and filters; boot-time filter group removed.
   - Removed: Windows Firewall on/off prompt, Windows Update "fix", WFP engine ACL rewrite,
     privilege and process-priority elevation, `-install` options.
-  - `-uninstall` deletes everything under our provider without prompting.
+  - `-uninstall` deletes everything under our provider after a confirmation.
   - New name, executable (`hotspotfw.exe`), version 0.1.0, provider/sublayer/tray GUIDs.
 
 ## Pending verification (needs an elevated run)

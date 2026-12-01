@@ -85,8 +85,11 @@ If you ever need to get rid of its filters by hand:
 hotspotfw.exe -uninstall
 ```
 
-That removes every filter, the sublayer and the provider. Closing the app or restarting the PC
-has the same effect.
+After you confirm, that removes every filter, the sublayer and the provider. Closing the app or
+restarting the PC has the same effect.
+
+Because filters are temporary, the app fails open: if it crashes while you are on a hotspot,
+nothing is blocked until it is running again.
 
 ## Differences from simplewall
 
