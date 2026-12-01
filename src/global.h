@@ -21,6 +21,7 @@
 #include <softpub.h>
 #include <subauth.h>
 #include <mscat.h>
+#include <wlanapi.h>
 
 #include "app.h"
 #include "rapp.h"
@@ -97,6 +98,7 @@ DECLSPEC_SELECTANY const LONG64 timer_array[] =
 #endif
 
 #define WM_NOTIFICATION (WM_APP + 21)
+#define WM_NETWORKCHANGED (WM_APP + 22)
 
 #include "controls.h"
 #include "db.h"
@@ -106,6 +108,7 @@ DECLSPEC_SELECTANY const LONG64 timer_array[] =
 #include "listview.h"
 #include "log.h"
 #include "messages.h"
+#include "netwatch.h"
 #include "network.h"
 #include "notifications.h"
 #include "packages.h"

@@ -1,0 +1,17 @@
+// Hotspot Gaming Firewall
+// Copyright (c) 2026 Dr0Rick
+
+#pragma once
+
+VOID _app_netwatch_initialize (
+	_In_ HWND hwnd
+);
+
+VOID _app_netwatch_destroy ();
+
+PR_LIST _app_netwatch_getnetworks ();
+
+VOID _app_netwatch_refresh ();
+
+_Ret_maybenull_
+LPCWSTR _app_netwatch_getname ();

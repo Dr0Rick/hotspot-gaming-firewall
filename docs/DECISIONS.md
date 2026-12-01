@@ -65,6 +65,21 @@ enabled the app can be started elevated without a prompt, so a silent `-uninstal
 unprivileged program switch the restrictions off. The question is shown by the elevated process,
 which lower-privilege programs cannot click.
 
+## D9. Wi-Fi name comes from the WLAN API, event-driven (2026-12-01)
+
+`netwatch.c` registers `WlanRegisterNotification` and posts `WM_NETWORKCHANGED` to the main
+window on connect, disconnect and adapter removal; the name is read with
+`WlanQueryInterface (wlan_intf_opcode_current_connection)`. No polling. Resume from sleep
+triggers the same message.
+
+routine defined `__WINDOT11_H__` to keep `windot11.h` out of the build ("fix windot11.h
+errors"), which also hid the types `wlanapi.h` needs. With SDK 10.0.26100 the header compiles
+cleanly, so that workaround was removed from `routine/src/routine.h`. An older SDK may need it
+back.
+
+On Windows 11 24H2 and later the query returns `ERROR_ACCESS_DENIED` when Location access is
+off. That is logged and the network is treated as unknown; a fallback is still to be written.
+
 ## Open questions
 
 - Private-range permits: upstream allows all traffic to RFC 1918, link-local and multicast ranges
@@ -74,5 +89,5 @@ which lower-privilege programs cannot click.
   measured CPU cost before choosing.
 - Bandwidth limit for launchers whose downloads cannot be told apart from gameplay: policy-based
   QoS throttle is the only driver-free option; unverified on Windows 11 Home.
-- SSID access: Windows 11 24H2+ may deny WLAN SSID queries without Location permission. Measure
-  on this machine and define the fallback.
+- SSID access: readable on the development machine (Location access on). Fallback when it is
+  denied: Network List Manager profile name, or ask the user to enable Location access.

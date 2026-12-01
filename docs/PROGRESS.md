@@ -8,8 +8,8 @@ Updated 2026-12-01.
 |---|---|---|
 | 0 | Find a buildable base, build and run the original | done 2026-12-01 |
 | 1 | Safety baseline: own identity and GUIDs, dynamic session, remove system-security features, recovery command | code done, runtime check pending |
-| 2 | Network detection: SSID, interface notifications, resume | next |
-| 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | todo |
+| 2 | Network detection: SSID, interface notifications, resume | code done, runtime check pending |
+| 3 | Profiles: normal / gaming / custom, SSID mapping, automatic and manual switching | next |
 | 4 | Application management: installed apps, running processes, browse, search, presets, Apex/Steam/EA/EAC detection | todo |
 | 5 | Data usage: speeds, totals, per-app, blocked attempts, limits, storage | todo |
 | 6 | Interface: dashboard, application list, usage, settings, dark/light | todo |
@@ -32,13 +32,16 @@ Updated 2026-12-01.
   - `-uninstall` deletes everything under our provider after a confirmation.
   - New name, executable (`hotspotfw.exe`), version 0.1.0, provider/sublayer/tray GUIDs.
 
+- Milestone 2 code, built clean (982 KB): `netwatch.c` reads the connected Wi-Fi name through
+  WLAN notifications and shows it in the tray tooltip; re-read on resume. Nothing acts on it yet.
+- `tests/failopen.ps1` and `TESTING.md`.
+
 ## Pending verification (needs an elevated run)
 
-1. Enable filters, confirm a non-listed program cannot connect and an allowed one can, over
-   IPv4 and IPv6.
-2. Kill the process while filters are on; confirm connectivity returns and
-   `netsh wfp show state` has no object with our provider GUID.
-3. `hotspotfw.exe -uninstall` on a clean system exits without error.
+1. `tests/failopen.ps1`: block while on, nothing left after the process is killed.
+2. An allowed program can still connect while filtering is on.
+3. Tray tooltip follows Wi-Fi connect and disconnect.
+4. `hotspotfw.exe -uninstall` asks, then removes the filters; exits quietly when none exist.
 
 ## Left over from milestone 1
 

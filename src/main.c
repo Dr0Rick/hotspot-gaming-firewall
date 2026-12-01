@@ -2059,6 +2059,9 @@ INT_PTR CALLBACK DlgProc (
 
 			_app_network_initialize (hwnd);
 
+			_app_netwatch_initialize (hwnd);
+			_app_netwatch_refresh ();
+
 			// initialize tab
 			_app_settab_id (hwnd, _r_config_getlong (L"CurrentTab", IDC_APPS_PROFILE));
 
@@ -2225,9 +2228,19 @@ INT_PTR CALLBACK DlgProc (
 			break;
 		}
 
+		case WM_NETWORKCHANGED:
+		{
+			_app_netwatch_refresh ();
+			_app_settrayicon (hwnd, _wfp_getinstalltype ());
+
+			break;
+		}
+
 		case WM_DESTROY:
 		{
 			HANDLE hengine;
+
+			_app_netwatch_destroy ();
 
 			_app_loginit (FALSE);
 
@@ -2807,6 +2820,8 @@ INT_PTR CALLBACK DlgProc (
 
 						_wfp_logsubscribe (hwnd, engine_handle);
 					}
+
+					PostMessageW (hwnd, WM_NETWORKCHANGED, 0, 0);
 
 					SetWindowLongPtrW (hwnd, DWLP_MSGRESULT, TRUE);
 

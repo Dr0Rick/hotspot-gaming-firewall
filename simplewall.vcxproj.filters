@@ -51,6 +51,9 @@
     <ClCompile Include="src\search.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\netwatch.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\network.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -120,6 +123,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\search.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\netwatch.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\network.h">

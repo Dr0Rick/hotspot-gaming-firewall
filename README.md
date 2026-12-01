@@ -28,10 +28,12 @@ Done:
 - No network requests of its own. The self-updater is gone and the binary no longer links
   WinHTTP.
 - Own name, executable and WFP provider, so it does not interfere with an installed simplewall.
+- Reads the name of the connected Wi-Fi network and follows connects and disconnects (shown in
+  the tray tooltip). Nothing reacts to it yet, and this also still needs a runtime test.
 
 Planned, roughly in this order:
 
-1. Detect the connected Wi-Fi network and react to network changes
+1. Handle the case where Windows refuses to give out the Wi-Fi name (Location access off)
 2. Profiles: normal, hotspot gaming, custom; assigned per network; automatic switching
 3. Application picker: installed apps, running processes, presets for Steam, EA App,
    Apex Legends and Easy Anti-Cheat
@@ -59,8 +61,9 @@ One limit worth knowing: if a game and its downloader are the same executable, a
 this cannot tell gameplay from a patch download. The app will say so instead of pretending to
 block it.
 
-More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the reasoning behind the main
-choices in [docs/DECISIONS.md](docs/DECISIONS.md).
+More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the reasoning behind the main
+choices in [docs/DECISIONS.md](docs/DECISIONS.md), and how to test in
+[docs/TESTING.md](docs/TESTING.md).
 
 ## Building
 

@@ -5,11 +5,6 @@
 
 #pragma once
 
-// fix windot11.h errors
-#if !defined(__WINDOT11_H__)
-#define __WINDOT11_H__
-#endif // !__WINDOT11_H__
-
 // fix winbase.h errors
 #if !defined(MICROSOFT_WINDOWS_WINBASE_H_DEFINE_INTERLOCKED_CPLUSPLUS_OVERLOADS)
 #define MICROSOFT_WINDOWS_WINBASE_H_DEFINE_INTERLOCKED_CPLUSPLUS_OVERLOADS 0

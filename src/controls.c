@@ -661,6 +661,7 @@ VOID _app_settrayicon (
 	_In_ ENUM_INSTALL_TYPE install_type
 )
 {
+	LPCWSTR network_name;
 	HICON current_handle;
 	HICON new_handle;
 	LONG dpi_value;
@@ -678,7 +679,16 @@ VOID _app_settrayicon (
 
 	_r_sys_loadicon (_r_sys_getimagebase (), MAKEINTRESOURCE (icon_id), icon_size, &new_handle);
 
-	_r_tray_setinfo (hwnd, &GUID_TrayIcon, new_handle, _r_app_getname ());
+	network_name = _app_netwatch_getname ();
+
+	if (network_name)
+	{
+		_r_tray_setinfoformat (hwnd, &GUID_TrayIcon, new_handle, L"%s\r\nWi-Fi: %s", _r_app_getname (), network_name);
+	}
+	else
+	{
+		_r_tray_setinfo (hwnd, &GUID_TrayIcon, new_handle, _r_app_getname ());
+	}
 
 	current_handle = _InterlockedCompareExchangePointer (&config.htray_icon, new_handle, NULL);
 
