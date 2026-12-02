@@ -10,9 +10,14 @@ with two screens, IPv4 and IPv6, and no game installed. `dashboard`, `restore`, 
 game is installed, and now checks the "not found" path instead.
 
 A review of the same commits found the faults in `BUGS.md` B9 to B12. B9, B10 and B11 are fixed
-in the tree, the version is 0.2.0 (see B10 for why not 0.1.1) and the installer builds.
-Not yet run: `tests/update.ps1`, `tests/installer.ps1`, and `preset` and `dashboard` against
-the changed code. B12 is open.
+in the tree, the version is 0.2.0 (see B10 for why not 0.1.1) and the installer builds. B12 is
+open.
+
+The 0.2.0 build then passed all nine scripts here: `update` (GitHub answered over a verified
+connection: "You have the newest version (0.2.0)"), `installer` (after uninstalling, the
+program folder, settings folder, autostart value, elevated task and crash folder are gone),
+`preset` (the not-found path), `dashboard`, `restore`, `modes`, `failopen`, `usage` and
+`allowlist`. 16.5 MB private with filtering on.
 
 Also changed in the preset: paths from the registry and from Steam's library file are used only
 when they are on a local drive, the library file's size is checked before it is read, and it is
