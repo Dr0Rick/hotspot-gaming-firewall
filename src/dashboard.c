@@ -1038,17 +1038,49 @@ static VOID _dash_update_result (
 		{
 			if (!_r_obj_isstringempty (info->download_url))
 			{
-				_app_update_download (hwnd, info);
+				if (_app_update_download (info))
+				{
+					// the worker owns the info now and answers with WM_UPDATE_DOWNLOADED
+					EnableWindow (GetDlgItem (hwnd, IDC_DASH_UPDATE), FALSE);
+
+					SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Downloading\u2026");
+
+					return;
+				}
+
+				_r_show_message (hwnd, MB_OK | MB_ICONWARNING, L"Update", L"The download did not start.");
 			}
 			else if (!_r_obj_isstringempty (info->page_url))
 			{
 				// a release without a file to download: open its page instead
-				_r_shell_opendefault (info->page_url->buffer);
+				_app_update_openpage (info);
 			}
 		}
 	}
 
 	_app_update_free (info);
+}
+
+static VOID _dash_update_downloaded (
+	_In_ HWND hwnd,
+	_In_ BOOLEAN is_success,
+	_In_opt_ PR_STRING path
+)
+{
+	SetDlgItemTextW (hwnd, IDC_DASH_UPDATE, L"Check for updates");
+	EnableWindow (GetDlgItem (hwnd, IDC_DASH_UPDATE), TRUE);
+
+	if (is_success && path)
+	{
+		_r_shell_showfile (&path->sr);
+	}
+	else
+	{
+		_r_show_message (hwnd, MB_OK | MB_ICONWARNING, L"Update", L"The download did not finish.");
+	}
+
+	if (path)
+		_r_obj_dereference (path);
 }
 
 static VOID _dash_command_add (
@@ -1319,6 +1351,12 @@ static INT_PTR CALLBACK DashboardProc (
 		case WM_UPDATE_RESULT:
 		{
 			_dash_update_result (hwnd, (PUPDATE_INFO)lparam);
+			return TRUE;
+		}
+
+		case WM_UPDATE_DOWNLOADED:
+		{
+			_dash_update_downloaded (hwnd, !!wparam, (PR_STRING)lparam);
 			return TRUE;
 		}
 

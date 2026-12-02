@@ -14213,18 +14213,14 @@ ULONG _r_inet_openurl (
 				if (!is_valid)
 					break;
 			}
-			else if (status == ERROR_WINHTTP_SECURE_FAILURE)
-			{
-				is_valid = WinHttpSetOption (hrequest, WINHTTP_OPTION_SECURITY_FLAGS, &(ULONG){SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE}, sizeof (ULONG));
-
-				if (!is_valid)
-					break;
-			}
 			else
 			{
 				// ERROR_WINHTTP_NAME_NOT_RESOLVED
 				// ERROR_NOT_ENOUGH_MEMORY
 				// ERROR_WINHTTP_CANNOT_CONNECT etc.
+				//
+				// ERROR_WINHTTP_SECURE_FAILURE ends here too: a certificate that
+				// does not validate is a failure, never something to retry without checks
 
 				break;
 			}
@@ -14250,9 +14246,15 @@ ULONG _r_inet_openurl (
 
 				goto CleanupExit;
 			}
+
+			status = NtLastError ();
 		}
 	}
 	while (--attempts);
+
+	// only failures leave the loop this way
+	if (status == ERROR_SUCCESS)
+		status = ERROR_WINHTTP_CONNECTION_ERROR;
 
 CleanupExit:
 

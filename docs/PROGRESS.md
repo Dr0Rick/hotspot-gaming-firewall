@@ -1,6 +1,22 @@
 # Progress
 
-Updated 2026-12-01.
+Updated 2026-12-02.
+
+## Review of 0.1.0 on the first PC (2026-12-02)
+
+The commits made on the second PC were pulled, built (0 errors, 0 warnings) and run here, a PC
+with two screens, IPv4 and IPv6, and no game installed. `dashboard`, `restore`, `advanced`,
+`modes`, `failopen`, `usage` and `allowlist` pass; `preset` failed only because it assumed the
+game is installed, and now checks the "not found" path instead.
+
+A review of the same commits found the faults in `BUGS.md` B9 to B12. B9, B10 and B11 are fixed
+in the tree, the version is 0.2.0 (see B10 for why not 0.1.1) and the installer builds.
+Not yet run: `tests/update.ps1`, `tests/installer.ps1`, and `preset` and `dashboard` against
+the changed code. B12 is open.
+
+Also changed in the preset: paths from the registry and from Steam's library file are used only
+when they are on a local drive, the library file's size is checked before it is read, and it is
+decoded as UTF-8.
 
 ## Roadmap
 

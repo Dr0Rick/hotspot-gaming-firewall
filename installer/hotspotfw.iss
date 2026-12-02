@@ -6,7 +6,7 @@
 
 #define AppName "Hotspot Gaming Firewall"
 #define AppShort "hotspotfw"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppPublisher "Dr0Rick"
 #define AppUrl "https://github.com/Dr0Rick/hotspot-gaming-firewall"
 #define AppExe "hotspotfw.exe"
@@ -40,6 +40,9 @@ UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 CloseApplications=yes
 RestartApplications=no
+; the uninstaller removes what the program itself wrote for the user who ran it: its
+; autostart value, its settings folder and its crash folder
+UsedUserAreasWarning=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -60,9 +63,18 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
 
+[Registry]
+; written by the "start with Windows" option; nothing is created here, it is only removed
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: dontcreatekey uninsdeletevalue
+
 [UninstallRun]
 ; filters live in a dynamic session and go away with the process, so closing it is enough
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im {#AppExe}"; Flags: runhidden; RunOnceId: "StopApp"
+; the "skip the UAC prompt" option registers a task that starts the program elevated; left
+; behind it would keep pointing at a path anyone could later put a file in
+Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn ""{#AppShort}Task"" /f"; Flags: runhidden; RunOnceId: "RemoveTask"
 
 [UninstallDelete]
-Type: files; Name: "{app}\{#AppShort}_debug.log"
+Type: filesandordirs; Name: "{userappdata}\{#AppPublisher}\{#AppName}"
+Type: dirifempty; Name: "{userappdata}\{#AppPublisher}"
+Type: filesandordirs; Name: "{userdesktop}\{#AppShort}_crash"

@@ -28,6 +28,7 @@ function Add-Found([string]$path, [string]$label) {
 }
 
 function Add-GameDirectory([string]$directory) {
+	if (-not $directory) { return }
 	Add-Found (Join-Path $directory 'r5apex_dx12.exe') 'Apex Legends'
 	Add-Found (Join-Path $directory 'r5apex.exe') 'Apex Legends'
 	Add-Found (Join-Path $directory 'EAAntiCheat.GameServiceLauncher.exe') 'Anti-cheat'
@@ -80,9 +81,17 @@ foreach ($service in 'EasyAntiCheat_EOS', 'EasyAntiCheat', 'EAAntiCheatService')
 	if ($path -and $path.ToLower().EndsWith('.exe')) { Add-Found $path 'Anti-cheat' }
 }
 
-Note 'game found' ([bool]($Found | Where-Object { $_.Label -eq 'Apex Legends' }))
-Note 'launcher found' ([bool]($Found | Where-Object { $_.Label -like 'EA app*' -or $_.Label -like 'Steam*' }))
-Note 'anti-cheat found' ([bool]($Found | Where-Object { $_.Label -like '*Anti*' }))
+# on a PC without the game the app has to say so and add nothing
+$nothing = ($Found.Count -eq 0)
+
+if ($nothing) {
+	$Results.Add('SKIP game, launcher and anti-cheat checks (none of them is installed on this PC)')
+}
+else {
+	Note 'game found' ([bool]($Found | Where-Object { $_.Label -eq 'Apex Legends' }))
+	Note 'launcher found' ([bool]($Found | Where-Object { $_.Label -like 'EA app*' -or $_.Label -like 'Steam*' }))
+	Note 'anti-cheat found' ([bool]($Found | Where-Object { $_.Label -like '*Anti*' }))
+}
 
 foreach ($entry in $Found) { $Results.Add(('{0,-4} {1} - {2}' -f 'LIST', $entry.Label, $entry.Path)) }
 
@@ -190,7 +199,23 @@ if ($ok) {
 	Send-Command $app $IDM_DASH_ADD_PRESET
 
 	$dialog = Wait-Dialog $app
-	Note 'preset asks first' ($dialog -ne [IntPtr]::Zero)
+
+	if ($nothing) {
+		$before = @(Get-AllowedPaths).Count
+
+		Note 'says the game was not found' ($dialog -ne [IntPtr]::Zero)
+
+		if ($dialog -ne [IntPtr]::Zero) { [PresetWin]::ClickButton($dialog, 'OK') | Out-Null }
+
+		Start-Sleep -Seconds 1
+		Note 'asks nothing after that' ((Wait-Dialog $app 3) -eq [IntPtr]::Zero)
+		Note 'adds nothing to the allowlist' (@(Get-AllowedPaths).Count -eq $before)
+
+		$dialog = [IntPtr]::Zero
+	}
+	else {
+		Note 'preset asks first' ($dialog -ne [IntPtr]::Zero)
+	}
 
 	if ($dialog -ne [IntPtr]::Zero) {
 		Note 'confirmation accepted' ([PresetWin]::ClickButton($dialog, 'OK'))

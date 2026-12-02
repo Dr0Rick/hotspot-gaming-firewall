@@ -173,6 +173,20 @@ anyway. So:
   `routine/src/rconfig.h` is empty, the expanded section in `_r_show_aboutmessage` is removed,
   and the PayPal toolbar button and image are deleted). This fork asks for no money.
 
+Tightened on 2026-12-02 after a review (`BUGS.md` B9). The feature stays, under these rules:
+
+- The request helper never retries with certificate checks relaxed.
+- An address taken from the answer is used only when it starts with
+  `https://github.com/Dr0Rick/hotspot-gaming-firewall/` (the release page) or with that plus
+  `releases/download/` (the file), and contains only plain printable characters with no `..`,
+  `%`, `?`, `#`, backslash or quote. Anything else is dropped as if the release had none.
+- The saved file's name is the last part of that address and must consist of letters, digits,
+  `.`, `-` and `_`, not starting with a dot.
+- Both checks run where the answer is parsed and again where the address is acted on.
+- The download runs on a worker thread and reports back with `WM_UPDATE_DOWNLOADED`.
+- The file is still only shown in Explorer. It is not verified beyond the HTTPS connection to
+  GitHub; signing the release, or publishing its hash, would be the next step.
+
 ## D16. Data used comes from the adapter counters (2026-12-01)
 
 `usage.c` reads `GetIfEntry2` for the connected Wi-Fi interface and keeps the difference since

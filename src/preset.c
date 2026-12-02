@@ -51,6 +51,37 @@ static BOOLEAN _app_preset_isfound (
 	return FALSE;
 }
 
+// the registry values and steam's library file can name any path, and looking at a
+// network path would make this elevated process log on to that server
+static BOOLEAN _app_preset_islocalpath (
+	_In_ PR_STRINGREF path
+)
+{
+	WCHAR root[4];
+	ULONG type;
+	WCHAR chr;
+
+	if (_r_str_getlength2 (path) < 4)
+		return FALSE;
+
+	chr = path->buffer[0];
+
+	if (!((chr >= L'a' && chr <= L'z') || (chr >= L'A' && chr <= L'Z')))
+		return FALSE;
+
+	if (path->buffer[1] != L':' || path->buffer[2] != L'\\')
+		return FALSE;
+
+	root[0] = chr;
+	root[1] = L':';
+	root[2] = L'\\';
+	root[3] = UNICODE_NULL;
+
+	type = GetDriveTypeW (root);
+
+	return (type == DRIVE_FIXED || type == DRIVE_REMOVABLE);
+}
+
 // nothing is added unless it is on disk right now
 static BOOLEAN _app_preset_additem (
 	_Inout_ PR_LIST list,
@@ -61,6 +92,9 @@ static BOOLEAN _app_preset_additem (
 	PITEM_PRESET ptr_item;
 
 	if (_r_obj_isstringempty (path))
+		return FALSE;
+
+	if (!_app_preset_islocalpath (&path->sr))
 		return FALSE;
 
 	if (!_r_fs_exists (&path->sr) || _r_fs_isdirectory (&path->sr))
@@ -149,7 +183,18 @@ static PR_STRING _app_preset_getregstring (
 		_r_obj_movereference (&string, _r_obj_createstring2 (&value_sr));
 
 	if (_r_obj_isstringempty (string))
+	{
 		_r_obj_clearreference (&string);
+
+		return NULL;
+	}
+
+	// steam writes its own path with forward slashes
+	for (ULONG_PTR i = 0; i < _r_str_getlength2 (&string->sr); i++)
+	{
+		if (string->buffer[i] == L'/')
+			string->buffer[i] = L'\\';
+	}
 
 	return string;
 }
@@ -304,9 +349,13 @@ static VOID _app_preset_scansteamlibraries (
 	PR_STRING content;
 	PR_STRING library;
 	HANDLE hfile;
+	LONG64 size;
 	ULONG_PTR index;
 	ULONG_PTR length;
 	NTSTATUS status;
+
+	if (!_app_preset_islocalpath (steam_directory))
+		return;
 
 	_app_preset_scansteamlibrary (list, steam_directory);
 
@@ -322,6 +371,16 @@ static VOID _app_preset_scansteamlibraries (
 	if (!NT_SUCCESS (status))
 		return;
 
+	// the size is looked at before anything is read into memory
+	status = _r_fs_getsize2 (NULL, hfile, &size);
+
+	if (!NT_SUCCESS (status) || size <= 0 || size > PRESET_VDF_LENGTH_MAX)
+	{
+		NtClose (hfile);
+
+		return;
+	}
+
 	status = _r_fs_readbytes (hfile, &bytes);
 
 	NtClose (hfile);
@@ -329,14 +388,8 @@ static VOID _app_preset_scansteamlibraries (
 	if (!NT_SUCCESS (status))
 		return;
 
-	if (bytes->length > PRESET_VDF_LENGTH_MAX)
-	{
-		_r_obj_dereference (bytes);
-
-		return;
-	}
-
-	status = _r_str_multibyte2unicode (&bytes->sr, &content);
+	// the file is utf-8, a library can sit under a folder with any name
+	status = _r_str_utf8toutf16 (&bytes->sr, &content);
 
 	_r_obj_dereference (bytes);
 

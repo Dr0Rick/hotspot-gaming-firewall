@@ -33,6 +33,12 @@ Internet access is interrupted while filtering is on: about 15 seconds for `fail
 | `usage.ps1` | turns filtering on, pulls a known amount with an allowed program (`-DownloadMegabytes`, 10 by default; use 3 on a slow hotspot), compares the Windows adapter counters with what the app shows, and saves pictures of the Data used card before, during and after. Filtering is on for about 40 s |
 | `preset.ps1` | resolves the Apex, Steam, EA app and Easy Anti-Cheat paths from the registry the same way `preset.c` does, then runs the app, picks the Apex preset from Add app and checks that exactly those files ended up on the allowlist and that a second run has nothing left to add. Cuts nothing: the preset does not turn filtering on. Without an elevated shell it prints the list and skips the app part |
 
+| `update.ps1` | presses "Check for updates" and reads the answer: GitHub was reached over a verified connection and the answer names a version. Needs a connection; an offer to download is declined. Filtering stays off |
+| `installer.ps1` | installs the newest setup program from `dist` silently, lets a first run write its settings, adds the autostart value, the elevated task and a crash folder under the names the app uses, uninstalls, and checks all of it is gone. Refuses to run where the app is installed or has settings, so it cannot delete a real configuration |
+
+On a PC without the game `preset.ps1` checks the other half: the app says nothing was found,
+asks nothing more and adds nothing.
+
 `screenshot.ps1` is not a test: it saves pictures of the dashboard (light and dark, filtering
 off and on, empty list) to `%TEMP%\hotspotfw-shots` so a change can be looked at. The pictures
 contain the name of your Wi-Fi network.

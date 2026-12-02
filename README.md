@@ -45,7 +45,9 @@ Done:
   rewriting of WFP objects and the changes to system-wide WFP engine options are removed.
 - One network request, and only when you ask for it: "Check for updates" asks GitHub for the
   latest release and, if you say yes, downloads it to your Downloads folder. Nothing is checked
-  in the background, nothing is sent anywhere, and there is no telemetry.
+  in the background, nothing is sent anywhere, and there is no telemetry. The download is taken
+  only from this repository's release address over a verified HTTPS connection, and it is never
+  started for you. Version 0.1.0 was less careful here; use 0.2.0 or later.
 - Data used: while filtering is on, the dashboard shows how much the Wi-Fi adapter sent and
   received since it started, and the current speed. The figures are the adapter's own counters,
   so they cover everything the PC moved over that adapter, not only the allowed apps.

@@ -72,7 +72,58 @@ catches it, writes the dump and shows a dialog, so a check for "is it still runn
 through a crash. `common.ps1` has `Note-NoCrash`, which compares the number of dumps before and
 after; use it in any test that drives the interface.
 
+### B9. The update check trusted whatever answered it (2026-12-02)
+
+Found by reviewing the update feature after it shipped in 0.1.0. Three faults that chain:
+
+1. `routine.c: _r_inet_openurl` answered a certificate failure by switching certificate checks
+   off (`SECURITY_FLAG_IGNORE_UNKNOWN_CA`) and trying again. Anyone on the same network could
+   pose as `api.github.com`. This app is meant for networks you do not control.
+2. `dashboard.c` passed the release page address from the answer straight to `ShellExecuteW`.
+   The process is elevated, so an answer naming a local program or a network share would have
+   started it as administrator after one click on "Download it now?".
+3. `update.c` took the file name from the end of the download address, where an escaped
+   backslash becomes a real one, and wrote it under Downloads with overwrite. A name with `..\`
+   reached any file the administrator can write. The address itself was not checked either.
+
+Fixed: a certificate that does not validate is a failure; an address from the answer is used
+only if it starts with this repository's GitHub address and holds nothing but plain characters;
+the file name must be letters, digits, `.`, `-` and `_`; the same checks run again at the two
+places that act on the address. The download also moved off the interface thread, where a
+stalled connection froze the window that switches modes.
+
+Lesson: code that reads from the network in an elevated process gets reviewed before it is
+released, and "it uses HTTPS" has to be checked in the helper that makes the request.
+
+### B10. The version comparison could not see a change in the last number (2026-12-02)
+
+`_app_update_isnewer` re-read the remaining text after `_r_str_splitatchar` reported "no
+separator", but that call has already put the whole rest in the part and emptied the
+remainder, so the last number was always read as 0. 0.1.1 looked the same as 0.1.0.
+
+Fixed by not second-guessing the split. Because 0.1.0 is published with this bug, a fixed
+build has to differ from it before the last number or 0.1.0 will never offer it: the next
+release is 0.2.0, not 0.1.1.
+
+### B11. Uninstalling left an elevated task behind (2026-12-02)
+
+The uninstaller removed the program folder only. Left on the PC: the `hotspotfwTask` scheduled
+task, which starts the program with the highest privileges and no prompt and now pointed at a
+path that no longer existed, the autostart value, the settings folder and the crash folder.
+With an install folder that ordinary users can write to, anything put at the old path would
+have been started elevated. The script now deletes all four.
+
 ## Open
+
+### B12. A saved window position can run the scaling code before the window is built
+
+The fix for B8 makes `_app_listview_getcontext` return a fallback instead of NULL. The cause is
+earlier: `WM_INITDIALOG` restores the window position before the toolbar and tabs exist, so a
+position on a screen with other scaling delivers `WM_DPICHANGED` to a half-built window. The
+fallback covers the crash that was seen and `tests/restore.ps1` passes, but the same early
+message still runs the toolbar and image list code with nothing created yet, and the fallback
+would hide a future ordering mistake. Better: restore the position after `_app_tabs_init`, or
+ignore the message until initialisation has finished.
 
 ### B3. Upstream permits all private-range traffic at top weight
 

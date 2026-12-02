@@ -98,6 +98,95 @@ function Note-NoCrash([string]$name, [int]$before) {
 	Note $name ($now -eq $before) $(if ($now -ne $before) { "$($now - $before) new dump(s) in $CrashDir" })
 }
 
+# message boxes the app puts up: found by window, read through ui automation
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+
+public static class AppWin
+{
+	delegate bool EnumProc(IntPtr hwnd, IntPtr lparam);
+
+	[DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr lparam);
+	[DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr lparam);
+	[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+	[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr hwnd, StringBuilder text, int count);
+	[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr hwnd, StringBuilder text, int count);
+	[DllImport("user32.dll")] static extern IntPtr SendMessageW(IntPtr hwnd, uint msg, IntPtr wparam, IntPtr lparam);
+
+	static string ClassOf(IntPtr hwnd)
+	{
+		StringBuilder text = new StringBuilder(64);
+		GetClassNameW(hwnd, text, text.Capacity);
+		return text.ToString();
+	}
+
+	static string TextOf(IntPtr hwnd)
+	{
+		StringBuilder text = new StringBuilder(256);
+		GetWindowTextW(hwnd, text, text.Capacity);
+		return text.ToString();
+	}
+
+	// a visible dialog of the process that is not the given window
+	public static IntPtr FindDialog(uint pid, IntPtr except)
+	{
+		IntPtr found = IntPtr.Zero;
+		EnumWindows(delegate (IntPtr hwnd, IntPtr lparam)
+		{
+			uint owner;
+			GetWindowThreadProcessId(hwnd, out owner);
+			if (owner == pid && hwnd != except && IsWindowVisible(hwnd) && ClassOf(hwnd) == "#32770")
+			{
+				found = hwnd;
+				return false;
+			}
+			return true;
+		}, IntPtr.Zero);
+		return found;
+	}
+
+	public static bool ClickButton(IntPtr dialog, string caption)
+	{
+		IntPtr button = IntPtr.Zero;
+		EnumChildWindows(dialog, delegate (IntPtr hwnd, IntPtr lparam)
+		{
+			if (ClassOf(hwnd) == "Button" && TextOf(hwnd).Replace("&", "").StartsWith(caption, StringComparison.OrdinalIgnoreCase))
+			{
+				button = hwnd;
+				return false;
+			}
+			return true;
+		}, IntPtr.Zero);
+
+		if (button == IntPtr.Zero)
+			return false;
+
+		SendMessageW(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); // BM_CLICK
+		return true;
+	}
+}
+'@
+
+function Wait-AppDialog($app, [int]$seconds = 15) {
+	$deadline = (Get-Date).AddSeconds($seconds)
+	do {
+		$dialog = [AppWin]::FindDialog($app.Id, $app.MainWindowHandle)
+		if ($dialog -ne [IntPtr]::Zero) { return $dialog }
+		Start-Sleep -Milliseconds 400
+	} while ((Get-Date) -lt $deadline)
+	return [IntPtr]::Zero
+}
+
+function Get-DialogText([IntPtr]$dialog) {
+	$element = [System.Windows.Automation.AutomationElement]::FromHandle($dialog)
+	$all = $element.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+	return (@($all | ForEach-Object { $_.Current.Name }) | Where-Object { $_ }) -join ' | '
+}
+
 function Complete-Test([string]$log) {
 	# anything the app wrote to its own error log is worth seeing
 	Get-ChildItem $WorkDir -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {

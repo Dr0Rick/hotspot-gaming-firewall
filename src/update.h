@@ -12,6 +12,7 @@ typedef struct _UPDATE_INFO
 	PR_STRING notes;
 	PR_STRING download_url; // the release asset, empty when the release has none
 	PR_STRING page_url;
+	HWND hwnd;
 	ULONG error_code;
 	BOOLEAN is_newer;
 } UPDATE_INFO, *PUPDATE_INFO;
@@ -26,10 +27,16 @@ VOID _app_update_free (
 	_In_ PUPDATE_INFO info
 );
 
-// downloads the release asset next to the downloads folder and shows it; blocking
+// downloads the release asset into the downloads folder on a worker thread and takes over
+// the info when it returns TRUE; the outcome arrives as WM_UPDATE_DOWNLOADED, wparam says
+// whether it worked and lparam is the PR_STRING path the window has to release
 _Success_ (return)
 BOOLEAN _app_update_download (
-	_In_ HWND hwnd,
+	_In_ PUPDATE_INFO info
+);
+
+// opens the release page in the browser
+VOID _app_update_openpage (
 	_In_ PUPDATE_INFO info
 );
 
