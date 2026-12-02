@@ -19,6 +19,11 @@ program folder, settings folder, autostart value, elevated task and crash folder
 `preset` (the not-found path), `dashboard`, `restore`, `modes`, `failopen`, `usage` and
 `allowlist`. 16.5 MB private with filtering on.
 
+0.2.0 was released on GitHub on 2026-12-02 (tag `v0.2.0`, `hotspotfw-0.2.0-setup.exe`, SHA-256
+`aaf5f8a0...3255b50`, also in the release notes). After that the update path was run for real
+with a throwaway build reporting 0.1.9 (`tests\update.ps1 -Download`): it offered v0.2.0,
+saved the installer in Downloads, and the saved file's hash equals the published one.
+
 Also changed in the preset: paths from the registry and from Steam's library file are used only
 when they are on a local drive, the library file's size is checked before it is read, and it is
 decoded as UTF-8.
